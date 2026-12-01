@@ -337,14 +337,28 @@
 
     /** Label pilihan unduhan: [nama, kualitas]. */
     function describeOption(item) {
-      const type = (item.type || "").toLowerCase();
-      if (/audio|mp3/.test(type)) return ["Download MP3", ""];
+      // Kumpulkan petunjuk dari berbagai nama field yang mungkin dipakai API.
+      const hint = [
+        item.type, item.label, item.quality, item.resolution, item.format,
+        item.name, item.title, item.ext, item.mime, item.mimeType, item.height,
+      ]
+        .filter((v) => v !== undefined && v !== null)
+        .join(" ")
+        .toLowerCase();
 
-      const match = type.match(/(\d{3,4})p/);
-      if (match) return ["Download MP4", match[1] + "p"];
-      if (/hd/.test(type)) return ["Download MP4", "1080p"];
-      if (/no_watermark|nowm/.test(type)) return ["Download MP4", "720p"];
-      return [item.type || "Download Video", ""];
+      const url = String(item.url || "").toLowerCase();
+      if (/audio|mp3|m4a/.test(hint) || /\.(mp3|m4a)(\?|$)/.test(url)) {
+        return ["Download MP3", ""];
+      }
+
+      let quality = "";
+      const match = hint.match(/(\d{3,4})\s*p/);
+      if (match) quality = match[1] + "p";
+      else if (Number(item.height) > 0) quality = Number(item.height) + "p";
+      else if (/(^|[^a-z])hd([^a-z]|$)/.test(hint)) quality = "1080p";
+      else if (/no_watermark|nowm|(^|[^a-z])sd([^a-z]|$)/.test(hint)) quality = "720p";
+
+      return ["Download MP4", quality];
     }
 
     /** Cadangan: ambil judul & nama akun dari oEmbed jika API tidak menyediakan. */
@@ -376,7 +390,14 @@
         ...(isObject(raw.data) ? raw.data : {}),
       };
 
-      const downloads = [info.downloads, info.medias, info.links].find(Array.isArray) || [];
+      const list = [info.downloads, info.medias, info.links, info.formats, info.urls].find(Array.isArray) || [];
+      const downloads = list
+        .map((item) => {
+          if (typeof item === "string") return { url: item };
+          if (!isObject(item)) return null;
+          return { ...item, url: item.url || item.link || item.href || item.download_url || item.downloadUrl };
+        })
+        .filter((item) => item && item.url);
 
       return {
         title: pickText(info, ["title", "caption", "desc", "description", "text", "name"]),
@@ -428,7 +449,10 @@
       if (!response.ok) throw new Error("Server tidak merespons (" + response.status + ").");
 
       const data = await response.json();
-      if (!data.status) throw new Error(data.msg || "Video tidak tersedia.");
+      if (data.status === false || data.success === false || data.error) {
+        const reason = data.msg || data.message || (typeof data.error === "string" ? data.error : "");
+        throw new Error(reason || "Video tidak tersedia.");
+      }
       const media = normalizeMedia(data);
 
       if (!media.title || !media.author) {
@@ -442,7 +466,7 @@
 
     /* ========== Download ========== */
     async function downloadFile(item, button, title) {
-      const isAudio = /audio|mp3/i.test(item.type || "");
+      const isAudio = describeOption(item)[0] === "Download MP3";
       const filename = buildFilename(title, isAudio);
       const originalText = button.textContent;
       button.disabled = true;
