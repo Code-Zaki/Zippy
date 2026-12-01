@@ -1,24 +1,64 @@
-# Zippy + scrapr
+<div align="center">
 
-Project ini menghubungkan frontend Zippy dengan backend Node.js yang menjalankan `@coflyn/scrapr`.
+# ⚡ ZIPPY
 
-## Isi folder
-- `public/index.html` — tampilan Zippy yang sudah ada, dengan endpoint API lokal.
-- `server.js` — backend API dengan fallback beberapa metode.
-- `package.json` — dependensi dan perintah menjalankan server.
+### Fast, Simple & Easy Video Downloader
 
-## Menjalankan
-Membutuhkan Node.js 18 atau lebih baru.
+Download your favorite videos with ease.
 
-```bash
-npm install
-npm start
-```
+<br>
 
-Buka `http://localhost:3000`.
+[![Website](https://img.shields.io/badge/Website-Visit%20Zippy-blue?style=for-the-badge&logo=googlechrome&logoColor=white)](https://zippy-98230.containers.snapdeploy.app/)
+[![HTML](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/HTML)
+[![CSS](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/CSS)
+[![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
 
-## Catatan penting
-GitHub Pages hanya meng-host file statis HTML/CSS/JS, sehingga tidak bisa menjalankan `server.js`.
-Untuk versi online, deploy seluruh folder project ini ke layanan hosting yang mendukung Node.js. Jangan hanya mengunggah `public/index.html` ke GitHub Pages karena endpoint `/api/download` membutuhkan backend yang aktif.
+</div>
 
-Metode scraper bergantung pada layanan pihak ketiga dan dapat berubah, terkena batas akses, atau gagal sewaktu-waktu. Gunakan hanya untuk media yang boleh kamu akses/unduh dan hormati hak cipta serta ketentuan platform.
+---
+
+## 📌 About Zippy
+
+**Zippy** is a simple and modern video downloader website designed to make downloading videos easier and more convenient.
+
+With a clean interface and responsive design, Zippy provides a comfortable experience across desktop and mobile devices.
+
+## ✨ Features
+
+- 🎬 Video Preview
+- 📥 Easy Video Download
+- 🎨 Modern & Clean Interface
+- 📱 Fully Responsive Design
+- ⚡ Fast and Simple
+- 🔗 URL-Based Downloading
+- 🎞️ Multiple Resolution Options (API Support)
+
+## 🛠️ Built With
+
+| Technology | Description |
+|:---|:---|
+| HTML5 | Website Structure |
+| CSS3 | Styling & Responsive Design |
+| JavaScript | Website Functionality |
+| REST API | Video Processing |
+| SnapDeploy | Hosting & Deployment |
+| GitHub | Source Code Management |
+
+## 🌐 Live Website
+
+<div align="center">
+
+### 🚀 Try Zippy Now!
+
+[**https://zippy-98230.containers.snapdeploy.app/**](https://zippy-98230.containers.snapdeploy.app/)
+
+</div>
+
+## 📂 Project Structure
+
+```text
+Zippy/
+├── index.html
+├── style.css
+├── script.js
+└── README.md
