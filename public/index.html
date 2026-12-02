@@ -3,25 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#FFFDF5">
-  <title>Zippy — Download Everything. The Zippy Way!</title>
+  <meta name="theme-color" content="#ffffff">
+  <title>Zippy</title>
 
   <style>
-    /* ========== Tokens & Theme (Mori Soft Retro Style) ========== */
+    /* ========== Tokens ========== */
     :root {
-      --bg: #FFFDF5;
-      --card-bg: #F7F4E9;
-      --input-bg: #F7F4E9;
-      --primary-yellow: #FFD43B;
-      --yellow-hover: #f5c72a;
-      --text-main: #242424;
-      --text-secondary: #858585;
-      --border: #77736A;
-      --border-light: rgba(119, 115, 106, 0.25);
-      --success: #54D68A;
-      --error: #FF6464;
-      --radius: 6px;
-      --radius-lg: 12px;
+      --bg: #ffffff;
+      --text: #111111;
+      --muted: #6b6b6b;
+      --border: #e4e4e4;
+      --soft: #f5f5f5;
+      --accent: #111111;
+      --danger: #c62828;
+      --radius: 10px;
     }
 
     /* ========== Base ========== */
@@ -30,153 +25,96 @@
     body {
       min-height: 100vh;
       min-height: 100dvh;
+      padding: 48px 20px 32px;
       background: var(--bg);
-      color: var(--text-main);
+      color: var(--text);
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       -webkit-font-smoothing: antialiased;
-      display: flex;
-      flex-direction: column;
-      padding-bottom: 90px; /* Space for bottom nav */
     }
+
+    .app { width: 100%; max-width: 440px; margin: 0 auto; }
 
     /* ========== Header ========== */
-    .header {
-      width: 100%;
-      max-width: 560px;
-      margin: 0 auto;
-      padding: 32px 20px 16px;
-      text-align: center;
-    }
+    .brand { margin-bottom: 32px; }
+    .brand h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; }
+    .brand p { margin-top: 6px; color: var(--muted); font-size: 14px; }
 
-    .logo {
-      font-size: 26px;
-      font-weight: 800;
-      letter-spacing: 3px;
-      color: var(--text-main);
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
+    /* ========== Form ========== */
+    .field {
+      display: flex;
       gap: 8px;
     }
 
-    .logo svg {
-      width: 22px;
-      height: 22px;
-      fill: var(--text-main);
-    }
-
-    /* ========== Main App Layout ========== */
-    .app {
-      width: 100%;
-      max-width: 560px;
-      margin: 0 auto;
-      padding: 0 20px;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 24px;
-    }
-
-    /* ========== Form Section ========== */
-    .form-section {
-      width: 100%;
-    }
-
-    .field-wrapper {
-      position: relative;
-      display: flex;
-      align-items: center;
-      background: var(--input-bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      transition: border-color .2s;
-    }
-
-    .field-wrapper:focus-within {
-      border-color: var(--text-main);
-    }
-
-    .search-icon {
-      padding-left: 14px;
-      color: var(--text-secondary);
-      display: flex;
-      align-items: center;
-    }
-
-    .field-wrapper input {
+    .field input {
       flex: 1;
       min-width: 0;
-      padding: 16px 12px;
+      padding: 13px 14px;
       font-size: 15px;
-      color: var(--text-main);
-      background: transparent;
-      border: none;
-      outline: none;
-    }
-
-    .field-wrapper input::placeholder { color: var(--text-secondary); }
-
-    .btn-action-group {
-      display: flex;
-      gap: 6px;
-      padding-right: 10px;
-    }
-
-    .btn-inline {
-      background: transparent;
+      color: var(--text);
+      background: var(--bg);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 6px 10px;
-      font-size: 12px;
+      outline: none;
+      transition: border-color .15s;
+    }
+
+    .field input:focus { border-color: var(--text); }
+    .field input::placeholder { color: #aaa; }
+
+    .btn {
+      padding: 0 16px;
+      font-size: 14px;
       font-weight: 600;
-      color: var(--text-main);
-      cursor: pointer;
-      transition: background .15s;
-    }
-
-    .btn-inline:hover {
-      background: rgba(0,0,0,0.05);
-    }
-
-    .btn-analisis {
-      width: 100%;
-      margin-top: 12px;
-      height: 65px;
-      background: var(--text-main);
-      color: #FFFFFF;
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: 1px;
-      border: none;
       border-radius: var(--radius);
       cursor: pointer;
-      transition: opacity .15s, transform .15s;
+      transition: background .15s, opacity .15s;
     }
 
-    .btn-analisis:hover:not(:disabled) { opacity: 0.9; }
-    .btn-analisis:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-light {
+      color: var(--text);
+      background: var(--soft);
+      border: 1px solid var(--border);
+    }
 
-    /* ========== Loading State ========== */
-    .loading { display: none; width: 100%; }
+    .btn-light:hover { background: #ececec; }
+
+    .btn-dark {
+      color: #fff;
+      background: var(--accent);
+      border: 1px solid var(--accent);
+    }
+
+    .btn-dark:hover:not(:disabled) { opacity: .85; }
+    .btn-dark:disabled { opacity: .5; cursor: not-allowed; }
+
+    .btn-submit {
+      width: 100%;
+      margin-top: 12px;
+      padding: 14px;
+      font-size: 15px;
+    }
+
+    .support { margin-top: 14px; color: var(--muted); font-size: 12px; }
+
+    /* ========== Loading ========== */
+    .loading { display: none; margin-top: 28px; }
     .loading.is-visible { display: block; }
 
     .loading-status {
       display: flex;
       align-items: center;
-      justify-content: center;
       gap: 10px;
       margin-bottom: 16px;
-      color: var(--text-secondary);
+      color: var(--muted);
       font-size: 14px;
-      font-weight: 500;
     }
 
     .spinner {
-      width: 18px;
-      height: 18px;
+      width: 16px;
+      height: 16px;
       flex-shrink: 0;
-      border: 2px solid var(--border-light);
-      border-top-color: var(--text-main);
+      border: 2px solid var(--border);
+      border-top-color: var(--text);
       border-radius: 50%;
       animation: spin .7s linear infinite;
     }
@@ -184,9 +122,9 @@
     @keyframes spin { to { transform: rotate(360deg); } }
 
     .skeleton {
-      background: linear-gradient(90deg, #ede7d9 25%, #e3dcce 37%, #ede7d9 63%);
+      background: linear-gradient(90deg, #f0f0f0 25%, #e6e6e6 37%, #f0f0f0 63%);
       background-size: 400% 100%;
-      border-radius: var(--radius);
+      border-radius: 8px;
       animation: shimmer 1.4s ease infinite;
     }
 
@@ -196,49 +134,23 @@
     }
 
     .sk-thumb { width: 100%; aspect-ratio: 16 / 9; border-radius: var(--radius); }
-    .sk-line  { height: 16px; margin-top: 14px; width: 85%; }
-    .sk-line.short { width: 45%; }
-    .sk-row   { height: 52px; margin-top: 10px; border-radius: var(--radius); }
+    .sk-line  { height: 14px; margin-top: 14px; width: 85%; }
+    .sk-line.short { width: 50%; }
+    .sk-row   { height: 52px; margin-top: 12px; border-radius: var(--radius); }
 
-    /* ========== Result Section ========== */
-    .result { display: none; width: 100%; }
-    .result.is-visible { display: block; animation: fadeIn .25s ease forwards; }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .success-alert {
-      padding: 12px 16px;
-      background: rgba(84, 214, 138, 0.15);
-      border: 1px solid var(--success);
-      border-radius: var(--radius);
-      color: #2b7a4c;
-      font-size: 14px;
-      font-weight: 600;
-      margin-bottom: 16px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    /* ========== Result ========== */
+    .result { display: none; margin-top: 28px; }
+    .result.is-visible { display: block; }
 
     .error {
-      padding: 16px;
-      color: var(--error);
+      padding: 14px;
+      color: var(--danger);
       font-size: 14px;
       line-height: 1.5;
-      background: rgba(255, 100, 100, 0.1);
-      border: 1px solid var(--error);
+      background: #fdf2f2;
+      border: 1px solid #f3cccc;
       border-radius: var(--radius);
-      text-align: center;
-    }
-
-    .result-card {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 16px;
+      overflow-wrap: anywhere;
     }
 
     .thumb {
@@ -246,32 +158,25 @@
       width: 100%;
       aspect-ratio: 16 / 9;
       object-fit: cover;
-      background: var(--bg);
+      background: var(--soft);
       border-radius: var(--radius);
-      margin-bottom: 14px;
     }
 
     .video-title {
-      font-size: 15px;
-      font-weight: 700;
+      margin-top: 14px;
+      font-size: 16px;
+      font-weight: 600;
       line-height: 1.4;
-      color: var(--text-main);
       overflow-wrap: anywhere;
     }
 
-    .video-meta { 
-      margin-top: 4px; 
-      color: var(--text-secondary); 
-      font-size: 13px; 
-    }
+    .video-meta { margin-top: 4px; color: var(--muted); font-size: 13px; }
 
     .section-label {
-      margin: 18px 0 8px;
-      color: var(--text-secondary);
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
+      margin: 22px 0 2px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
     }
 
     .option {
@@ -279,9 +184,8 @@
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      margin-top: 8px;
-      padding: 10px 12px;
-      background: var(--bg);
+      margin-top: 10px;
+      padding: 10px 10px 10px 14px;
       border: 1px solid var(--border);
       border-radius: var(--radius);
     }
@@ -290,262 +194,74 @@
       flex: 1;
       display: flex;
       justify-content: space-between;
-      align-items: center;
       gap: 12px;
-      font-size: 13px;
-      font-weight: 600;
-    }
-
-    .option-quality { 
-      color: var(--text-secondary); 
+      padding-right: 8px;
+      font-size: 14px;
       font-weight: 500;
-      font-size: 12px;
     }
 
-    .btn-download {
-      padding: 8px 14px;
-      background: var(--primary-yellow);
-      color: var(--text-main);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: background .15s;
-    }
+    .option-quality { color: var(--muted); }
+    .option .btn { padding: 9px 16px; }
 
-    .btn-download:hover { background: var(--yellow-hover); }
-
-    /* ========== Platform Supported Section ========== */
-    .platforms-section {
-      width: 100%;
-      margin-top: 8px;
-    }
-
-    .section-heading {
-      font-size: 13px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: var(--text-secondary);
-      margin-bottom: 12px;
-    }
-
-    .platforms-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-
-    .platform-item {
-      height: 58px;
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 0 14px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-      color: var(--text-main);
-    }
-
-    .platform-icon {
-      font-size: 18px;
-      width: 24px;
-      text-align: center;
-    }
-
-    /* ========== Bottom Navigation (Mori Style) ========== */
-    .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      width: 100%;
-      height: 72px;
-      background: var(--bg);
-      border-top: 1px solid var(--border);
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      z-index: 1000;
-      padding-bottom: env(safe-area-inset-bottom);
-    }
-
-    .nav-item {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      text-decoration: none;
-      color: var(--text-secondary);
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: 0.3px;
-      transition: color .15s;
-    }
-
-    .nav-item svg {
-      width: 20px;
-      height: 20px;
-      stroke: var(--text-main);
-      stroke-width: 2;
-      fill: none;
-    }
-
-    .nav-item.active {
-      color: var(--text-main);
-    }
-
-    .nav-item.active svg {
-      stroke: var(--text-main);
-      fill: var(--primary-yellow);
-    }
-
-    .nav-item:hover {
-      color: var(--text-main);
-    }
-
-    /* ========== Toast Notification ========== */
+    /* ========== Toast & Footer ========== */
     .toast {
       position: fixed;
       left: 50%;
-      bottom: 86px;
+      bottom: 24px;
       max-width: calc(100% - 40px);
-      padding: 10px 16px;
-      transform: translate(-50%, 10px);
+      padding: 11px 16px;
+      transform: translate(-50%, 16px);
       opacity: 0;
       pointer-events: none;
-      color: var(--text-main);
-      font-size: 12px;
-      font-weight: 600;
+      color: #fff;
+      font-size: 13px;
       text-align: center;
-      background: var(--primary-yellow);
-      border: 1px solid var(--border);
+      background: var(--text);
       border-radius: var(--radius);
-      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
       transition: opacity .2s, transform .2s;
-      z-index: 1100;
     }
 
     .toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+
+    .footer { margin-top: 48px; color: #b0b0b0; font-size: 12px; }
   </style>
 </head>
 
 <body>
-
-  <!-- Header -->
-  <header class="header">
-    <a href="#" class="logo">
-      <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="currentColor"/></svg>
-      ZIPPY
-    </a>
-  </header>
-
   <main class="app">
 
-    <!-- URL Input Section -->
-    <section class="form-section">
-      <form id="form" novalidate>
-        <div class="field-wrapper">
-          <div class="search-icon">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          </div>
-          <input type="url" id="videoUrl" placeholder="Tempel tautan di sini..." autocomplete="off" inputmode="url">
-          <div class="btn-action-group">
-            <button type="button" class="btn-inline" id="pasteBtn">Paste</button>
-            <button type="button" class="btn-inline" id="clearBtn">Clear</button>
-          </div>
-        </div>
+    <header class="brand">
+      <h1>Zippy</h1>
+      <p>Tempel link video, lalu unduh.</p>
+    </header>
 
-        <button type="submit" class="btn-analisis" id="submitBtn">ANALISIS</button>
-      </form>
-    </section>
+    <form id="form" novalidate>
+      <div class="field">
+        <input type="url" id="videoUrl" placeholder="Tempel link video di sini" autocomplete="off" inputmode="url">
+        <button type="button" class="btn btn-light" id="pasteBtn">Tempel</button>
+      </div>
 
-    <!-- Loading State -->
+      <button type="submit" class="btn btn-dark btn-submit" id="submitBtn">Cari Video</button>
+      <p class="support">Mendukung TikTok, YouTube, dan Instagram.</p>
+    </form>
+
+    <!-- Tampilan loading saat video dicari -->
     <section class="loading" id="loading" aria-live="polite">
       <div class="loading-status">
         <span class="spinner" aria-hidden="true"></span>
-        <span id="loadingText">Menganalisis tautan... Yippee!</span>
+        <span id="loadingText">Mencari video...</span>
       </div>
-      <div class="result-card">
-        <div class="skeleton sk-thumb"></div>
-        <div class="skeleton sk-line"></div>
-        <div class="skeleton sk-line short"></div>
-        <div class="skeleton sk-row"></div>
-        <div class="skeleton sk-row"></div>
-      </div>
+      <div class="skeleton sk-thumb"></div>
+      <div class="skeleton sk-line"></div>
+      <div class="skeleton sk-line short"></div>
+      <div class="skeleton sk-row"></div>
+      <div class="skeleton sk-row"></div>
     </section>
 
-    <!-- Result Section -->
     <section class="result" id="result" aria-live="polite"></section>
 
-    <!-- Platform Supported Section -->
-    <section class="platforms-section">
-      <div class="section-heading">Platform Didukung</div>
-      <div class="platforms-grid">
-        <div class="platform-item">
-          <span class="platform-icon">🎵</span>
-          <span>TIKTOK</span>
-        </div>
-        <div class="platform-item">
-          <span class="platform-icon">📸</span>
-          <span>INSTAGRAM</span>
-        </div>
-        <div class="platform-item">
-          <span class="platform-icon">▶️</span>
-          <span>YOUTUBE</span>
-        </div>
-        <div class="platform-item">
-          <span class="platform-icon">✖️</span>
-          <span>TWITTER / X</span>
-        </div>
-        <div class="platform-item">
-          <span class="platform-icon">🟢</span>
-          <span>SPOTIFY</span>
-        </div>
-        <div class="platform-item">
-          <span class="platform-icon">📘</span>
-          <span>FACEBOOK</span>
-        </div>
-        <div class="platform-item">
-          <span class="platform-icon">🧵</span>
-          <span>THREADS</span>
-        </div>
-        <div class="platform-item">
-          <span class="platform-icon">📌</span>
-          <span>PINTEREST</span>
-        </div>
-      </div>
-    </section>
-
+    <footer class="footer">Zippy © 2026</footer>
   </main>
-
-  <!-- Bottom Navigation -->
-  <nav class="bottom-nav">
-    <a href="#" class="nav-item active">
-      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-      BERANDA
-    </a>
-    <a href="#" class="nav-item">
-      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-      GALERI
-    </a>
-    <a href="#" class="nav-item">
-      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-      ALAT
-    </a>
-    <a href="#" class="nav-item">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-      RIWAYAT
-    </a>
-    <a href="#" class="nav-item">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      PENGATURAN
-    </a>
-  </nav>
 
   <div class="toast" id="toast" role="status"></div>
 
@@ -565,7 +281,6 @@
       form: $("form"),
       input: $("videoUrl"),
       pasteBtn: $("pasteBtn"),
-      clearBtn: $("clearBtn"),
       submitBtn: $("submitBtn"),
       loading: $("loading"),
       loadingText: $("loadingText"),
@@ -622,6 +337,7 @@
 
     /** Label pilihan unduhan: [nama, kualitas]. */
     function describeOption(item) {
+      // Kumpulkan petunjuk dari berbagai nama field yang mungkin dipakai API.
       const hint = [
         item.type, item.label, item.quality, item.resolution, item.format,
         item.name, item.title, item.ext, item.mime, item.mimeType, item.height,
@@ -666,7 +382,7 @@
       }
     }
 
-    /** Samakan bentuk respons API. */
+    /** Samakan bentuk respons API (data bisa ada di root, `result`, atau `data`). */
     function normalizeMedia(raw) {
       const info = {
         ...raw,
@@ -696,7 +412,7 @@
       };
     }
 
-    /** Nama file dari judul video. */
+    /** Nama file dari judul video; kalau kosong pakai angka acak. */
     function buildFilename(title, isAudio) {
       const extension = isAudio ? ".mp3" : ".mp4";
       const clean = title
@@ -715,14 +431,14 @@
     function setLoading(isLoading) {
       clearTimeout(slowTimer);
       els.submitBtn.disabled = isLoading;
-      els.submitBtn.textContent = isLoading ? "MENGANALISIS..." : "ANALISIS";
+      els.submitBtn.textContent = isLoading ? "Mencari..." : "Cari Video";
       els.loading.classList.toggle("is-visible", isLoading);
 
       if (isLoading) {
-        els.loadingText.textContent = "YIPPEE! Menganalisis tautan...";
+        els.loadingText.textContent = "Mencari video...";
         els.result.classList.remove("is-visible");
         slowTimer = setTimeout(() => {
-          els.loadingText.textContent = "Sedang memproses, mohon tunggu sebentar...";
+          els.loadingText.textContent = "Masih mencari, mohon tunggu sebentar...";
         }, CONFIG.slowLoadingMs);
       }
     }
@@ -735,7 +451,7 @@
       const data = await response.json();
       if (data.status === false || data.success === false || data.error) {
         const reason = data.msg || data.message || (typeof data.error === "string" ? data.error : "");
-        throw new Error(reason || "Media tidak tersedia.");
+        throw new Error(reason || "Video tidak tersedia.");
       }
       const media = normalizeMedia(data);
 
@@ -757,6 +473,8 @@
       button.textContent = "Mengunduh...";
 
       try {
+        // Atribut "download" diabaikan untuk link lintas-domain,
+        // jadi file diambil sebagai blob agar bisa diberi nama sendiri.
         const response = await fetch(item.url);
         if (!response.ok) throw new Error("Gagal mengambil file.");
 
@@ -771,8 +489,9 @@
 
         showToast("Tersimpan: " + filename);
       } catch {
+        // Fallback: server sumber memblokir fetch (CORS) → buka langsung.
         window.open(item.url, "_blank", "noopener,noreferrer");
-        showToast("Dibuka di tab baru.");
+        showToast("Dibuka di tab baru. Nama file mengikuti dari server.");
       } finally {
         button.disabled = false;
         button.textContent = originalText;
@@ -781,19 +500,7 @@
 
     /* ========== Render ========== */
     function renderError(message) {
-      const card = el("div", "error", message);
-      const retryBtn = el("button", "btn-analisis", "Coba Lagi");
-      retryBtn.style.marginTop = "12px";
-      retryBtn.style.height = "48px";
-      retryBtn.style.fontSize = "14px";
-      retryBtn.addEventListener("click", () => {
-        els.result.classList.remove("is-visible");
-        els.input.focus();
-      });
-      card.appendChild(document.createElement("br"));
-      card.appendChild(retryBtn);
-
-      els.result.replaceChildren(card);
+      els.result.replaceChildren(el("div", "error", message));
       els.result.classList.add("is-visible");
     }
 
@@ -801,34 +508,27 @@
       const { downloads, title, author } = data;
       const fragment = document.createDocumentFragment();
 
-      // Success alert box
-      const alertBox = el("div", "success-alert");
-      alertBox.innerHTML = "<span>✨ YIPPEE! DOWNLOAD READY!</span>";
-      fragment.appendChild(alertBox);
-
-      const card = el("div", "result-card");
-
       if (data.thumbnail && isValidUrl(data.thumbnail)) {
         const img = el("img", "thumb");
         img.src = data.thumbnail;
         img.alt = "Thumbnail video";
         img.referrerPolicy = "no-referrer";
-        card.appendChild(img);
+        fragment.appendChild(img);
       }
 
-      card.appendChild(el("h2", "video-title", title || "Video Tanpa Judul"));
-      if (author) card.appendChild(el("p", "video-meta", author));
-      card.appendChild(el("p", "section-label", "Pilihan Resolusi & Format"));
+      fragment.appendChild(el("h2", "video-title", title || "Video tanpa judul"));
+      if (author) fragment.appendChild(el("p", "video-meta", author));
+      fragment.appendChild(el("p", "section-label", "Pilih kualitas"));
 
       if (downloads.length === 0) {
-        card.appendChild(el("p", "video-meta", "Tidak ada pilihan unduhan tersedia."));
+        fragment.appendChild(el("p", "video-meta", "Tidak ada pilihan unduhan tersedia."));
       }
 
       downloads.forEach((item) => {
         if (!item.url) return;
 
         const row = el("div", "option");
-        const button = el("button", "btn-download", "Unduh");
+        const button = el("button", "btn btn-dark", "Unduh");
         button.type = "button";
         button.addEventListener("click", () => downloadFile(item, button, title));
 
@@ -837,10 +537,9 @@
         label.append(el("span", "", name), el("span", "option-quality", quality));
 
         row.append(label, button);
-        card.appendChild(row);
+        fragment.appendChild(row);
       });
 
-      fragment.appendChild(card);
       els.result.replaceChildren(fragment);
       els.result.classList.add("is-visible");
     }
@@ -851,7 +550,7 @@
       const url = els.input.value.trim();
 
       if (!isValidUrl(url)) {
-        showToast("Masukkan tautan video yang valid.");
+        showToast("Masukkan link video yang valid.");
         els.input.focus();
         return;
       }
@@ -872,20 +571,13 @@
       try {
         els.input.value = (await navigator.clipboard.readText()).trim();
         els.input.focus();
-        showToast("Tautan berhasil ditempel!");
       } catch {
-        showToast("Clipboard tidak dapat diakses.");
+        showToast("Clipboard tidak dapat diakses. Tempel manual.");
       }
-    }
-
-    function handleClear() {
-      els.input.value = "";
-      els.input.focus();
     }
 
     els.form.addEventListener("submit", handleSubmit);
     els.pasteBtn.addEventListener("click", handlePaste);
-    if (els.clearBtn) els.clearBtn.addEventListener("click", handleClear);
   </script>
 </body>
 </html>
