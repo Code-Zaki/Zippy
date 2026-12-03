@@ -81,7 +81,10 @@ function classify(item, platform) {
 
 // [kunci nama, badge] untuk satu opsi unduhan
 export function describeOption(item) {
-  if (item.kind === "audio") return ["dl.mp3", "Audio"];
+  if (item.kind === "audio") {
+    const e = extFromUrl(item.url);
+    return ["dl.mp3", AUDIO_EXT.test(e) ? e.toUpperCase() : "MP3"];
+  }
   if (item.kind === "image") return ["dl.photo", extFromUrl(item.url).toUpperCase() || "IMG"];
   if (item.kind === "video") {
     const res = extractResolution([item.type, item.quality, item.label].filter(Boolean).join(" ")) || extractResolution(item.url);

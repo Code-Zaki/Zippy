@@ -137,11 +137,15 @@ function toggleBatch() {
   updatePasteBtn();
 }
 
+function clearAll(focus = true) {
+  setInput("");
+  els.results.replaceChildren();
+  if (focus) (isBatch() ? els.batch : els.input).focus();
+}
+
 async function pasteOrClear() {
   if (currentValue().trim()) {
-    setInput("");
-    els.results.replaceChildren();
-    (isBatch() ? els.batch : els.input).focus();
+    clearAll();
     return;
   }
   try {
@@ -214,29 +218,36 @@ function buildFilename(item, platformExt) {
   return `zippy_${ymd}_${rand}.${ext}`;
 }
 
-async function downloadFile(item, btn, platformExt) {
+function saveBlob(blob, filename) {
+  const blobUrl = URL.createObjectURL(blob);
+  const a = el("a");
+  a.href = blobUrl;
+  a.download = filename;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+}
+
+// Unduh langsung. Bila CDN memblokir (CORS), lewat proxy /api/download.
+// Tidak pernah membuka tab baru; preview video hanya untuk dilihat.
+async function downloadFile(item, platformExt, setBusy) {
   const filename = buildFilename(item, platformExt);
-  const original = [...btn.childNodes];
-  btn.disabled = true;
-  btn.replaceChildren(document.createTextNode(btn.classList.contains("icon-only") ? "…" : t("btn.processing")));
+  setBusy(true);
   try {
-    const response = await fetch(item.url);
-    if (!response.ok) throw new Error("fetch");
-    const blobUrl = URL.createObjectURL(await response.blob());
-    const a = el("a");
-    a.href = blobUrl;
-    a.download = filename;
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+    let response = null;
+    try { response = await fetch(item.url); } catch { response = null; }
+    if (!response || !response.ok) {
+      const q = `url=${encodeURIComponent(item.url)}&name=${encodeURIComponent(filename)}`;
+      response = await fetch(`/api/download?${q}`);
+      if (!response.ok) throw new Error("proxy");
+    }
+    saveBlob(await response.blob(), filename);
     toast(t("toast.saved", { name: filename }));
   } catch {
-    window.open(item.url, "_blank", "noopener,noreferrer");
-    toast(t("toast.opened"));
+    toast(t("err.dlfail"), true);
   } finally {
-    btn.disabled = false;
-    btn.replaceChildren(...original);
+    setBusy(false);
   }
 }
 
@@ -266,25 +277,54 @@ function renderCard(data, cached) {
   const mainKind = videos.length ? "video" : audios.length ? "audio" : files.length ? "file" : "image";
   const thumb = data.thumbnail || images[0]?.url || "";
 
-  // media / pratinjau
+  // pratinjau (hanya untuk dilihat)
   let media;
   if (videos[0]) {
     media = el("div", "res-media");
     const v = el("video");
     v.src = videos[0].url; v.controls = true; v.playsInline = true; v.preload = "metadata";
     if (isUrl(thumb)) v.poster = thumb;
-    v.addEventListener("error", () => media.replaceWith(thumbOrPlaceholder(thumb, "video")));
+    v.addEventListener("error", () => {
+      const fallback = thumbOrPlaceholder(thumb, "video");
+      media.replaceChildren(...fallback.childNodes);
+      media.classList.toggle("noimg", fallback.classList.contains("noimg"));
+      media.append(closeBtn);
+    });
     media.append(v);
   } else {
     media = thumbOrPlaceholder(thumb, mainKind);
   }
+  const closeBtn = el("button", "res-close");
+  closeBtn.type = "button";
+  closeBtn.setAttribute("aria-label", t("res.close"));
+  closeBtn.innerHTML = svg("close", 22);
+  closeBtn.addEventListener("click", () => clearAll(false));
+  media.append(closeBtn);
   card.append(media);
 
   const body = el("div", "res-body");
-  body.append(el("h2", "res-title", data.title || t("res.untitled")));
+
+  // judul / caption + salin
+  const cap = el("div", "cap");
+  cap.append(el("p", "cap-text", data.title || t("res.untitled")));
+  if (data.title) {
+    const copy = el("button", "copy-btn");
+    copy.type = "button";
+    copy.setAttribute("aria-label", t("res.copy"));
+    copy.title = t("res.copy");
+    copy.innerHTML = svg("copy", 20);
+    copy.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(data.title); toast(t("toast.copied")); }
+      catch { toast(t("toast.noClipboard"), true); }
+    });
+    cap.append(copy);
+  }
+  body.append(cap);
+
+  // info sumber: platform, @username, label cache
   const meta = el("div", "meta");
   meta.append(el("span", "badge", data.platformLabel));
-  if (data.author) meta.append(el("span", "badge", data.author));
+  if (data.author) meta.append(el("span", "badge", /^@|\s/.test(data.author) ? data.author : "@" + data.author));
   if (data.size) meta.append(el("span", "badge", data.size));
   if (cached) meta.append(el("span", "badge ok", t("res.cache")));
   body.append(meta);
@@ -295,32 +335,38 @@ function renderCard(data, cached) {
     body.append(audio);
   }
 
-  // daftar format (video/audio/file)
-  const rows = [...videos, ...audios, ...files];
+  // daftar unduhan: "Unduh 1 ... 720P"
+  const seenQ = new Set();
+  const rows = [...videos, ...audios, ...files].filter((item) => {
+    if (item.kind === "file") return true;
+    const key = item.kind + "|" + describeOption(item)[1];
+    if (seenQ.has(key)) return false;
+    seenQ.add(key);
+    return true;
+  });
   if (rows.length) {
-    body.append(el("div", "group-h", t("res.formats")));
+    const list = el("div", "dl-list");
     rows.forEach((item, i) => {
-      const row = el("div", "opt" + (i === 0 ? " first" : ""));
-      const info = el("div", "opt-info");
-      const [nameKey, badge] = describeOption(item);
-      const name = el("div", "opt-name", t(nameKey));
-      if (badge) name.append(el("span", "badge", badge));
-      info.append(name);
-      const btn = el("button", "btn");
-      btn.type = "button";
-      btn.innerHTML = svg("download", 18);
-      btn.append(el("span", "", t("btn.download")));
-      btn.addEventListener("click", () => downloadFile(item, btn, data.defaultExt));
-      row.append(info, btn);
-      body.append(row);
+      const badge = describeOption(item)[1];
+      const row = el("button", "dl");
+      row.type = "button";
+      const q = el("span", "dl-q", badge);
+      row.append(el("span", "", t("dl.n", { n: i + 1 })), q);
+      row.addEventListener("click", () =>
+        downloadFile(item, data.defaultExt, (busy) => {
+          row.disabled = busy;
+          q.textContent = busy ? t("btn.processing") : badge;
+        }));
+      list.append(row);
     });
+    body.append(list);
   }
 
   // foto
   if (images.length) {
     const head = el("div", "group-h", t("res.photos", { n: images.length }));
     const grid = el("div", "photos");
-    const buttons = [];
+    const jobs = [];
     images.forEach((item) => {
       const cell = el("div", "photo");
       const img = el("img");
@@ -329,8 +375,9 @@ function renderCard(data, cached) {
       btn.type = "button";
       btn.setAttribute("aria-label", t("btn.download"));
       btn.innerHTML = svg("download", 16);
-      btn.addEventListener("click", () => downloadFile(item, btn, data.defaultExt));
-      buttons.push([item, btn]);
+      const setBusy = (busy) => { btn.disabled = busy; };
+      btn.addEventListener("click", () => downloadFile(item, data.defaultExt, setBusy));
+      jobs.push([item, setBusy]);
       cell.append(img, btn);
       grid.append(cell);
     });
@@ -339,8 +386,8 @@ function renderCard(data, cached) {
       all.type = "button";
       all.addEventListener("click", async () => {
         all.disabled = true;
-        for (const [item, btn] of buttons) {
-          await downloadFile(item, btn, data.defaultExt);
+        for (const [item, setBusy] of jobs) {
+          await downloadFile(item, data.defaultExt, setBusy);
           await new Promise((r) => setTimeout(r, 400));
         }
         all.disabled = false;
@@ -351,7 +398,7 @@ function renderCard(data, cached) {
   }
 
   if (!rows.length && !images.length) body.append(el("p", "hint", t("res.empty")));
-  card.append(body, el("div", "res-foot"));
+  card.append(body);
   return card;
 }
 
@@ -360,7 +407,7 @@ function renderError(url, e) {
   const body = el("div", "res-body");
   body.append(el("p", "err-msg", e.key ? t(e.key, e.vars) : e.message || t("err.generic")));
   body.append(el("p", "res-url", url));
-  card.append(body, el("div", "res-foot"));
+  card.append(body);
   return card;
 }
 
@@ -370,9 +417,10 @@ let activeChip = null;
 function buildChips() {
   const wrap = $("chips");
   PLATFORMS.forEach((p) => {
-    const chip = el("button", "chip");
-    chip.type = "button";
-    chip.setAttribute("aria-pressed", "false");
+    const chip = el("a", "chip");
+    chip.href = p.home;
+    chip.target = "_blank";
+    chip.rel = "noopener noreferrer";
     const img = el("img");
     img.src = CONFIG.iconDir + p.icon + ".png";
     img.alt = ""; img.width = 22; img.height = 22; img.loading = "lazy";
@@ -388,12 +436,10 @@ function buildChips() {
 function setActiveChip(chip) {
   if (activeChip && activeChip !== chip) {
     activeChip.classList.remove("is-on");
-    activeChip.setAttribute("aria-pressed", "false");
   }
   activeChip = chip;
   if (chip) {
     chip.classList.add("is-on");
-    chip.setAttribute("aria-pressed", "true");
   }
 }
 
