@@ -3,6 +3,7 @@ import { t, setLang, getLang, applyI18n } from "./i18n.js";
 import { applyIcons, svg, BG_ICONS } from "./icons.js";
 import { settings, historyStore, cache, fmtBytes } from "./store.js";
 import { PLATFORMS } from "./platforms.js";
+import { PLATFORM_SVG } from "./platform-icons.js";
 import { fetchMedia, describeOption, extFromUrl, isValidUrl } from "./api.js";
 import { initBg, setBg, refreshBgTheme, PRESETS } from "./bg.js";
 
@@ -73,29 +74,6 @@ function paintBg() {
   $("bgState").textContent = S.bgOn ? t("bg." + S.bgPreset) : t("bg.off");
 }
 
-/* ================= Pasang aplikasi ================= */
-let installEvt = null;
-let installed = false;
-let page = "home";
-const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-
-function updateInstallBtn() {
-  $("installBtn").classList.toggle("hidden", page !== "home" || installed || isStandalone());
-}
-
-async function onInstallClick() {
-  if (installEvt) {
-    const evt = installEvt;
-    installEvt = null;
-    evt.prompt();
-    const choice = await evt.userChoice.catch(() => null);
-    if (choice && choice.outcome === "accepted") { installed = true; updateInstallBtn(); }
-    return;
-  }
-  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  toast(t(ios ? "install.ios" : "install.manual"), false, 6000);
-}
-
 /* ================= Router ================= */
 const PAGES = { "/": "home", "/history": "history", "/settings": "settings", "/settings/bg": "bg" };
 
@@ -103,8 +81,6 @@ function route() {
   let path = location.hash.replace(/^#/, "") || "/";
   if (!PAGES[path]) path = "/";
   const name = PAGES[path];
-  page = name;
-  updateInstallBtn();
   Object.values(PAGES).forEach((p) => $("page-" + p).classList.toggle("hidden", p !== name));
   const mark = (id, on) => (on ? $(id).setAttribute("aria-current", "page") : $(id).removeAttribute("aria-current"));
   mark("navHistory", name === "history");
@@ -446,11 +422,17 @@ function buildChips() {
     chip.href = p.home;
     chip.target = "_blank";
     chip.rel = "noopener noreferrer";
-    const img = el("img");
-    img.src = CONFIG.iconDir + p.icon + ".png";
-    img.alt = ""; img.width = 22; img.height = 22; img.loading = "lazy";
-    img.addEventListener("error", () => img.replaceWith(el("span", "fallback", p.label[0])));
-    chip.append(img, el("span", "name", p.label));
+    if (PLATFORM_SVG[p.id]) {
+      const ico = el("span", "ico");
+      ico.innerHTML = PLATFORM_SVG[p.id];
+      chip.append(ico, el("span", "name", p.label));
+    } else {
+      const img = el("img");
+      img.src = CONFIG.iconDir + p.icon + ".png";
+      img.alt = ""; img.width = 22; img.height = 22; img.loading = "lazy";
+      img.addEventListener("error", () => img.replaceWith(el("span", "fallback", p.label[0])));
+      chip.append(img, el("span", "name", p.label));
+    }
     chip.addEventListener("click", () => setActiveChip(chip));
     wrap.append(chip);
   });
@@ -600,9 +582,6 @@ function init() {
 
   window.addEventListener("hashchange", route);
 
-  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; });
-  window.addEventListener("appinstalled", () => { installed = true; installEvt = null; updateInstallBtn(); toast(t("install.done")); });
-  $("installBtn").addEventListener("click", onInstallClick);
 
   // klik lagi tombol Riwayat/Pengaturan yang sedang aktif = kembali ke Beranda
   ["navHistory", "navSettings"].forEach((id) => {

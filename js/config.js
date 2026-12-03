@@ -12,9 +12,9 @@ export const CONFIG = {
   version: "v1.0",
   author: "Zaki",
   links: {
-    whatsapp: "https://wa.me/6285122145018",
-    instagram: "https://instagram.com/zkyx1_",
-    github: "https://github.com/Code-Zaki",
-    donate: "https://saweria.co/zkyx", // ganti ke Saweria/Trakteer/dll
+    whatsapp: "https://wa.me/6281234567890",
+    instagram: "https://instagram.com/username_anda",
+    github: "https://github.com/username_anda",
+    donate: "https://saweria.co/username_anda", // ganti ke Saweria/Trakteer/dll
   },
 };
