@@ -8,6 +8,11 @@
     <meta name="theme-color" content="#fffbf2" id="metaTheme" />
     <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
     <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Zippy" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="stylesheet" href="css/app.css" />
   </head>
   <body>
@@ -152,6 +157,8 @@
         </section>
       </main>
     </div>
+
+    <button type="button" class="fab hidden" id="installBtn" data-i18n-aria="install.btn" data-icon="download" data-size="26"></button>
 
     <div id="toasts" class="toasts" aria-live="polite"></div>
     <script type="module" src="js/main.js"></script>
