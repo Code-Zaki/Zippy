@@ -19,10 +19,10 @@ let S = settings.get();
 const save = (patch) => { S = settings.set(patch); };
 
 /* ================= Toast ================= */
-function toast(message, isError = false) {
+function toast(message, isError = false, ms = 3200) {
   const node = el("div", "toast" + (isError ? " err" : ""), message);
   $("toasts").append(node);
-  setTimeout(() => node.remove(), 3200);
+  setTimeout(() => node.remove(), ms);
 }
 
 /* ================= Tema ================= */
@@ -73,6 +73,29 @@ function paintBg() {
   $("bgState").textContent = S.bgOn ? t("bg." + S.bgPreset) : t("bg.off");
 }
 
+/* ================= Pasang aplikasi ================= */
+let installEvt = null;
+let installed = false;
+let page = "home";
+const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+
+function updateInstallBtn() {
+  $("installBtn").classList.toggle("hidden", page !== "home" || installed || isStandalone());
+}
+
+async function onInstallClick() {
+  if (installEvt) {
+    const evt = installEvt;
+    installEvt = null;
+    evt.prompt();
+    const choice = await evt.userChoice.catch(() => null);
+    if (choice && choice.outcome === "accepted") { installed = true; updateInstallBtn(); }
+    return;
+  }
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  toast(t(ios ? "install.ios" : "install.manual"), false, 6000);
+}
+
 /* ================= Router ================= */
 const PAGES = { "/": "home", "/history": "history", "/settings": "settings", "/settings/bg": "bg" };
 
@@ -80,6 +103,8 @@ function route() {
   let path = location.hash.replace(/^#/, "") || "/";
   if (!PAGES[path]) path = "/";
   const name = PAGES[path];
+  page = name;
+  updateInstallBtn();
   Object.values(PAGES).forEach((p) => $("page-" + p).classList.toggle("hidden", p !== name));
   const mark = (id, on) => (on ? $(id).setAttribute("aria-current", "page") : $(id).removeAttribute("aria-current"));
   mark("navHistory", name === "history");
@@ -575,6 +600,10 @@ function init() {
 
   window.addEventListener("hashchange", route);
 
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; });
+  window.addEventListener("appinstalled", () => { installed = true; installEvt = null; updateInstallBtn(); toast(t("install.done")); });
+  $("installBtn").addEventListener("click", onInstallClick);
+
   // klik lagi tombol Riwayat/Pengaturan yang sedang aktif = kembali ke Beranda
   ["navHistory", "navSettings"].forEach((id) => {
     $(id).addEventListener("click", (e) => {
@@ -589,3 +618,8 @@ function init() {
 }
 
 init();
+
+// daftarkan service worker (agar Zippy bisa dipasang sebagai aplikasi)
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
+}
