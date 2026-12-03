@@ -107,10 +107,10 @@ Made with care by **Zaki**. Say hi, report a bug, or support the project:
 
 <div align="center">
 
-[![WhatsApp](https://img.shields.io/badge/WhatsApp-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://wa.me/6285122145018)
-[![Instagram](https://img.shields.io/badge/Instagram-E4405F?style=for-the-badge&logo=instagram&logoColor=white)](https://instagram.com/zkyx1_)
+[![WhatsApp](https://img.shields.io/badge/WhatsApp-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://wa.me/6281234567890)
+[![Instagram](https://img.shields.io/badge/Instagram-E4405F?style=for-the-badge&logo=instagram&logoColor=white)](https://instagram.com/username_anda)
 [![GitHub](https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Code-Zaki)
-[![Saweria](https://img.shields.io/badge/Saweria-Support%20me-FAA029?style=for-the-badge&logo=buymeacoffee&logoColor=white)](https://saweria.co/zkyx)
+[![Saweria](https://img.shields.io/badge/Saweria-Support%20me-FAA029?style=for-the-badge&logo=buymeacoffee&logoColor=white)](https://saweria.co/username_anda)
 
 <br>
 
