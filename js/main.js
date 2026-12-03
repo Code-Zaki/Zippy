@@ -574,6 +574,16 @@ function init() {
   els.batch.addEventListener("input", updatePasteBtn);
 
   window.addEventListener("hashchange", route);
+
+  // klik lagi tombol Riwayat/Pengaturan yang sedang aktif = kembali ke Beranda
+  ["navHistory", "navSettings"].forEach((id) => {
+    $(id).addEventListener("click", (e) => {
+      if ($(id).hasAttribute("aria-current")) {
+        e.preventDefault();
+        location.hash = "#/";
+      }
+    });
+  });
   refreshText();
   route();
 }
