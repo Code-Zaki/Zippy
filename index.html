@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Zippy — Media Downloader</title>
+    <meta name="description" content="Unduh video, foto, musik, dan file dari TikTok, Instagram, YouTube, X, Facebook, Pinterest, SoundCloud, dan banyak lagi." />
+    <meta name="theme-color" content="#fffbf2" id="metaTheme" />
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="stylesheet" href="css/app.css" />
+  </head>
+  <body>
+    <canvas id="bg" hidden aria-hidden="true"></canvas>
+
+    <div class="app">
+      <header class="top">
+        <div class="top-bar">
+          <a class="icon-btn" id="navHistory" href="#/history" data-i18n-aria="nav.history" data-icon="history"></a>
+          <a class="icon-btn" id="navSettings" href="#/settings" data-i18n-aria="nav.settings" data-icon="settings"></a>
+        </div>
+        <a class="brand" href="#/" aria-label="Zippy">
+          <h1>Zippy</h1>
+          <span class="brand-bolt" data-icon="bolt" data-size="22"></span>
+        </a>
+        <p class="sub" data-i18n="app.sub"></p>
+      </header>
+
+      <main>
+        <!-- ============ BERANDA ============ -->
+        <section id="page-home" class="page">
+          <form id="form" autocomplete="off" novalidate>
+            <div class="field" id="field">
+              <span class="lead" data-icon="search" data-size="22"></span>
+              <input type="text" id="urlInput" inputmode="url" spellcheck="false" autocapitalize="off" data-i18n-ph="input.placeholder" />
+              <textarea id="batchInput" class="hidden" rows="5" spellcheck="false" data-i18n-ph="input.batchPlaceholder"></textarea>
+              <button type="button" class="field-btn" id="batchToggle" data-icon="list" aria-pressed="false" data-i18n-aria="input.batch"></button>
+              <button type="button" class="field-btn" id="pasteBtn" data-icon="paste" data-i18n-aria="input.paste"></button>
+            </div>
+            <div class="actions">
+              <button type="submit" class="btn primary" id="goBtn"><span id="goLabel" data-i18n="btn.analyze"></span></button>
+            </div>
+          </form>
+
+          <div id="status" class="status hidden" role="status" aria-live="polite">
+            <span class="spinner" aria-hidden="true"></span>
+            <span id="statusText"></span>
+          </div>
+
+          <div id="results"></div>
+
+          <section class="supported">
+            <span class="section-label center" data-i18n="platforms.label"></span>
+            <div class="chips" id="chips"></div>
+          </section>
+        </section>
+
+        <!-- ============ RIWAYAT ============ -->
+        <section id="page-history" class="page hidden">
+          <div class="page-head">
+            <h2 data-i18n="history.title"></h2>
+            <button type="button" class="btn small" id="historyClear"><span data-icon="trash" data-size="16"></span><span data-i18n="history.clear"></span></button>
+          </div>
+          <div id="historyList" class="history-list"></div>
+        </section>
+
+        <!-- ============ PENGATURAN ============ -->
+        <section id="page-settings" class="page hidden">
+          <div class="page-head"><h2 data-i18n="settings.title"></h2></div>
+
+          <div class="group">
+            <h3 class="group-title" data-i18n="settings.appearance"></h3>
+            <div class="row">
+              <span class="row-label" data-i18n="settings.theme"></span>
+              <div class="seg" id="themeSeg">
+                <button type="button" data-v="auto" data-i18n="theme.auto"></button>
+                <button type="button" data-v="light" data-i18n="theme.light"></button>
+                <button type="button" data-v="dark" data-i18n="theme.dark"></button>
+              </div>
+            </div>
+            <div class="row">
+              <span class="row-label" data-i18n="settings.language"></span>
+              <div class="seg" id="langSeg">
+                <button type="button" data-v="id">Indonesia</button>
+                <button type="button" data-v="en">English</button>
+              </div>
+            </div>
+            <a class="row link" href="#/settings/bg">
+              <span class="row-text"><span class="row-label" data-i18n="settings.bg"></span><span class="row-desc" id="bgState"></span></span>
+              <span class="chev" data-icon="chevron" data-size="22"></span>
+            </a>
+          </div>
+
+          <div class="group">
+            <h3 class="group-title" data-i18n="settings.data"></h3>
+            <label class="row toggle-row">
+              <span class="row-text"><span class="row-label" data-i18n="settings.history"></span><span class="row-desc" data-i18n="settings.historyDesc"></span></span>
+              <input type="checkbox" class="switch" id="historyToggle" />
+            </label>
+            <label class="row toggle-row">
+              <span class="row-text"><span class="row-label" data-i18n="settings.cache"></span><span class="row-desc" data-i18n="settings.cacheDesc"></span></span>
+              <input type="checkbox" class="switch" id="cacheToggle" />
+            </label>
+            <div class="row">
+              <span class="row-text"><span class="row-label" data-i18n="settings.cacheSize"></span><span class="row-desc" id="cacheSize"></span></span>
+              <button type="button" class="btn small" id="cacheClear"><span data-icon="trash" data-size="16"></span><span data-i18n="settings.cacheClear"></span></button>
+            </div>
+          </div>
+
+          <div class="group">
+            <h3 class="group-title" data-i18n="settings.about"></h3>
+            <p class="row-desc pad" data-i18n="about.text"></p>
+            <p class="row-desc pad author"><strong id="authorText"></strong> <span class="muted" id="versionText"></span></p>
+            <div class="contact">
+              <span class="mini-label" data-i18n="about.contact"></span>
+              <a class="btn block" id="linkWa" target="_blank" rel="noopener noreferrer"><span data-icon="whatsapp" data-size="20"></span><span>WhatsApp</span><span class="ext">↗</span></a>
+              <a class="btn block" id="linkIg" target="_blank" rel="noopener noreferrer"><span data-icon="instagram" data-size="20"></span><span>Instagram</span><span class="ext">↗</span></a>
+              <a class="btn block" id="linkGh" target="_blank" rel="noopener noreferrer"><span data-icon="github" data-size="20"></span><span>GitHub</span><span class="ext">↗</span></a>
+              <a class="btn block primary" id="linkDonate" target="_blank" rel="noopener noreferrer"><span data-icon="heart" data-size="20"></span><span data-i18n="about.donate"></span><span class="ext">↗</span></a>
+              <p class="hint" data-i18n="about.donateDesc"></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ LATAR BERGERAK ============ -->
+        <section id="page-bg" class="page hidden">
+          <div class="page-head">
+            <a class="icon-btn boxed" href="#/settings" data-i18n-aria="nav.back" data-icon="back"></a>
+            <h2 data-i18n="bg.title"></h2>
+          </div>
+
+          <div class="group">
+            <label class="row toggle-row">
+              <span class="row-label with-icon"><span data-icon="sparkle" data-size="22"></span><span data-i18n="bg.master"></span></span>
+              <input type="checkbox" class="switch" id="bgSwitch" />
+            </label>
+            <div id="bgBody">
+              <div class="sub-block">
+                <span class="row-label with-icon"><span data-icon="layers" data-size="22"></span><span data-i18n="bg.shape"></span></span>
+                <div class="bg-grid" id="bgGrid"></div>
+              </div>
+              <div class="sub-block">
+                <span class="row-label with-icon"><span data-icon="sun" data-size="22"></span><span data-i18n="bg.brightness"></span></span>
+                <div class="slider-row"><span class="slider-val" id="bgBrightVal"></span><input type="range" id="bgBright" min="20" max="200" step="10" /></div>
+              </div>
+              <div class="sub-block">
+                <span class="row-label with-icon"><span data-icon="speed" data-size="22"></span><span data-i18n="bg.speed"></span></span>
+                <div class="slider-row"><span class="slider-val" id="bgSpeedVal"></span><input type="range" id="bgSpeed" min="20" max="200" step="10" /></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>
