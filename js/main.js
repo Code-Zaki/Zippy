@@ -4,7 +4,7 @@ import { applyIcons, svg, BG_ICONS } from "./icons.js";
 import { settings, historyStore, cache, fmtBytes } from "./store.js";
 import { PLATFORMS } from "./platforms.js";
 import { PLATFORM_SVG } from "./platform-icons.js";
-import { fetchMedia, describeOption, extFromUrl, isValidUrl } from "./api.js";
+import { fetchMedia, resolveTrack, describeOption, extFromUrl, isValidUrl } from "./api.js";
 import { initBg, setBg, refreshBgTheme, PRESETS } from "./bg.js";
 
 const $ = (id) => document.getElementById(id);
@@ -192,14 +192,24 @@ async function analyze(urls) {
     try {
       let data = S.cacheOn ? cache.get(url) : null;
       const cached = Boolean(data);
+      let card = null;
+      const queued = [];
       if (!data) {
-        data = await fetchMedia(url);
+        // API kedua / oEmbed bisa menyusul setelah kartu tampil: isi judul & @username tanpa memuat ulang kartu
+        data = await fetchMedia(url, (patch, media) => {
+          if (S.cacheOn) cache.set(url, media);
+          if (S.historyOn && patch.title) historyStore.add({ url, title: media.title, platform: media.platformLabel, thumb: media.thumbnail });
+          if (card) card.update(); else queued.push(patch);
+        });
         if (S.cacheOn) cache.set(url, data);
       }
       if (S.historyOn) {
         historyStore.add({ url, title: data.title, platform: data.platformLabel, thumb: data.thumbnail });
       }
-      els.results.append(renderCard(data, cached));
+      const node = renderCard(data, cached);
+      card = node;
+      els.results.append(node);
+      if (queued.length) node.update();
     } catch (e) {
       els.results.append(renderError(url, e));
     }
@@ -252,6 +262,20 @@ async function downloadFile(item, platformExt, setBusy) {
   }
 }
 
+// Lagu playlist: ambil dulu file audionya bila yang tersimpan hanya link halaman
+async function downloadTrack(track, platformExt, setBusy) {
+  setBusy(true);
+  let item;
+  try {
+    item = await resolveTrack(track);
+  } catch {
+    setBusy(false);
+    toast(t("err.dlfail"), true);
+    return;
+  }
+  await downloadFile(item, platformExt, setBusy);
+}
+
 /* ================= Kartu hasil ================= */
 const isUrl = (v) => typeof v === "string" && isValidUrl(v);
 
@@ -271,19 +295,63 @@ function thumbOrPlaceholder(thumb, kind) {
   return box;
 }
 
+// Judul + salin + baris info (platform > @username > ukuran > dari cache). update() mengisi ulang dari data terbaru.
+function buildInfo(data, cached) {
+  const cap = el("div", "cap");
+  const capText = el("p", "cap-text");
+  cap.append(capText);
+  let copy = null;
+  const meta = el("div", "meta");
+
+  const paint = () => {
+    capText.textContent = data.title || t("res.untitled");
+    if (data.title && !copy) {
+      copy = el("button", "copy-btn");
+      copy.type = "button";
+      copy.setAttribute("aria-label", t("res.copy"));
+      copy.title = t("res.copy");
+      copy.innerHTML = svg("copy", 20);
+      copy.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(data.title); toast(t("toast.copied")); }
+        catch { toast(t("toast.noClipboard"), true); }
+      });
+      cap.append(copy);
+    }
+    meta.replaceChildren(el("span", "badge", data.platformLabel));
+    if (data.author) meta.append(el("span", "badge", /^@|\s/.test(data.author) ? data.author : "@" + data.author));
+    if (data.size) meta.append(el("span", "badge", data.size));
+    if (cached) meta.append(el("span", "badge ok", t("res.cache")));
+  };
+  paint();
+  return { cap, meta, update: paint };
+}
+
+function makeCloseBtn() {
+  const closeBtn = el("button", "res-close");
+  closeBtn.type = "button";
+  closeBtn.setAttribute("aria-label", t("res.close"));
+  closeBtn.innerHTML = svg("close", 22);
+  closeBtn.addEventListener("click", () => clearAll(false));
+  return closeBtn;
+}
+
 function renderCard(data, cached) {
+  if ((data.tracks || []).length >= 1) return renderPlaylist(data, cached);
+
   const card = el("article", "res");
   const by = (k) => data.downloads.filter((d) => d.kind === k);
   const videos = by("video"), audios = by("audio"), images = by("image"), files = by("file");
   const mainKind = videos.length ? "video" : audios.length ? "audio" : files.length ? "file" : "image";
   const thumb = data.thumbnail || images[0]?.url || "";
+  const closeBtn = makeCloseBtn();
 
-  // pratinjau (hanya untuk dilihat)
+  // pratinjau (hanya untuk dilihat; pemutar bawaan browser)
   let media;
   if (videos[0]) {
     media = el("div", "res-media");
     const v = el("video");
     v.src = videos[0].url; v.controls = true; v.playsInline = true; v.preload = "metadata";
+    v.setAttribute("controlsList", "nodownload");
     if (isUrl(thumb)) v.poster = thumb;
     v.addEventListener("error", () => {
       const fallback = thumbOrPlaceholder(thumb, "video");
@@ -295,44 +363,18 @@ function renderCard(data, cached) {
   } else {
     media = thumbOrPlaceholder(thumb, mainKind);
   }
-  const closeBtn = el("button", "res-close");
-  closeBtn.type = "button";
-  closeBtn.setAttribute("aria-label", t("res.close"));
-  closeBtn.innerHTML = svg("close", 22);
-  closeBtn.addEventListener("click", () => clearAll(false));
   media.append(closeBtn);
   card.append(media);
 
   const body = el("div", "res-body");
-
-  // judul / caption + salin
-  const cap = el("div", "cap");
-  cap.append(el("p", "cap-text", data.title || t("res.untitled")));
-  if (data.title) {
-    const copy = el("button", "copy-btn");
-    copy.type = "button";
-    copy.setAttribute("aria-label", t("res.copy"));
-    copy.title = t("res.copy");
-    copy.innerHTML = svg("copy", 20);
-    copy.addEventListener("click", async () => {
-      try { await navigator.clipboard.writeText(data.title); toast(t("toast.copied")); }
-      catch { toast(t("toast.noClipboard"), true); }
-    });
-    cap.append(copy);
-  }
-  body.append(cap);
-
-  // info sumber: platform, @username, label cache
-  const meta = el("div", "meta");
-  meta.append(el("span", "badge", data.platformLabel));
-  if (data.author) meta.append(el("span", "badge", /^@|\s/.test(data.author) ? data.author : "@" + data.author));
-  if (data.size) meta.append(el("span", "badge", data.size));
-  if (cached) meta.append(el("span", "badge ok", t("res.cache")));
-  body.append(meta);
+  const info = buildInfo(data, cached);
+  body.append(info.cap, info.meta);
+  card.update = info.update;
 
   if (!videos[0] && audios[0]) {
     const audio = el("audio");
     audio.src = audios[0].url; audio.controls = true; audio.preload = "none";
+    audio.setAttribute("controlsList", "nodownload");
     body.append(audio);
   }
 
@@ -403,6 +445,64 @@ function renderCard(data, cached) {
   return card;
 }
 
+// Kartu playlist / album: cover besar, "Unduh semua", daftar bernomor dengan tombol Unduh per baris
+function renderPlaylist(data, cached) {
+  const card = el("article", "res playlist");
+  const tracks = data.tracks;
+  const cover = data.thumbnail || tracks.find((tr) => isUrl(tr.thumbnail))?.thumbnail || "";
+  const media = thumbOrPlaceholder(cover, "audio");
+  media.classList.add("cover");
+  media.append(makeCloseBtn());
+  card.append(media);
+
+  const body = el("div", "res-body");
+  const info = buildInfo(data, cached);
+  body.append(info.cap, info.meta);
+  card.update = info.update;
+
+  const all = el("button", "dl-all");
+  all.type = "button";
+  const allLabel = el("span", "", t("res.downloadAllN", { n: tracks.length }));
+  all.append(svg_node("download", 20), allLabel);
+  body.append(all);
+
+  const list = el("ol", "tracks");
+  const jobs = [];
+  tracks.forEach((tr, i) => {
+    const li = el("li", "track");
+    li.append(el("span", "track-n", String(i + 1)));
+    const text = el("div", "track-text");
+    text.append(el("span", "track-title", tr.title || t("res.untitled")));
+    if (tr.artist) text.append(el("span", "track-artist", tr.artist));
+    const b = el("button", "btn small track-dl", t("dl.one"));
+    b.type = "button";
+    const setBusy = (busy) => { b.disabled = busy; b.textContent = busy ? t("btn.processing") : t("dl.one"); };
+    b.addEventListener("click", () => downloadTrack(tr, data.defaultExt, setBusy));
+    jobs.push([tr, setBusy]);
+    li.append(text, b);
+    list.append(li);
+  });
+  body.append(list);
+
+  all.addEventListener("click", async () => {
+    all.disabled = true;
+    for (const [tr, setBusy] of jobs) {
+      await downloadTrack(tr, data.defaultExt, setBusy);
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    all.disabled = false;
+  });
+
+  card.append(body);
+  return card;
+}
+
+function svg_node(name, size) {
+  const span = el("span", "ico");
+  span.innerHTML = svg(name, size);
+  return span;
+}
+
 function renderError(url, e) {
   const card = el("article", "res error");
   const body = el("div", "res-body");
@@ -414,30 +514,57 @@ function renderError(url, e) {
 
 /* ================= Platform ================= */
 let activeChip = null;
+let lastFocus = null;
+
+function platformIcon(p, size = 22) {
+  if (PLATFORM_SVG[p.id]) {
+    const ico = el("span", "ico");
+    ico.innerHTML = PLATFORM_SVG[p.id];
+    return ico;
+  }
+  const img = el("img");
+  img.src = CONFIG.iconDir + p.icon + ".png";
+  img.alt = ""; img.width = size; img.height = size; img.loading = "lazy";
+  img.addEventListener("error", () => img.replaceWith(el("span", "fallback", p.label[0])));
+  return img;
+}
+
+const modalOpen = () => !$("pfModal").classList.contains("hidden");
+
+function openPlatform(p, chip) {
+  lastFocus = chip;
+  $("pfLogo").replaceChildren(platformIcon(p, 40));
+  $("pfName").textContent = p.label;
+  $("pfDesc").textContent = t("pf." + p.id);
+  $("pfFormats").textContent = p.formats || "";
+  $("pfVisit").href = p.home;
+  $("pfModal").classList.remove("hidden");
+  document.body.classList.add("modal-open");
+  $("pfClose").focus();
+}
+
+function closePlatform() {
+  if (!modalOpen()) return;
+  $("pfModal").classList.add("hidden");
+  document.body.classList.remove("modal-open");
+  setActiveChip(null);
+  lastFocus?.focus();
+}
 
 function buildChips() {
   const wrap = $("chips");
   PLATFORMS.forEach((p) => {
-    const chip = el("a", "chip");
-    chip.href = p.home;
-    chip.target = "_blank";
-    chip.rel = "noopener noreferrer";
-    if (PLATFORM_SVG[p.id]) {
-      const ico = el("span", "ico");
-      ico.innerHTML = PLATFORM_SVG[p.id];
-      chip.append(ico, el("span", "name", p.label));
-    } else {
-      const img = el("img");
-      img.src = CONFIG.iconDir + p.icon + ".png";
-      img.alt = ""; img.width = 22; img.height = 22; img.loading = "lazy";
-      img.addEventListener("error", () => img.replaceWith(el("span", "fallback", p.label[0])));
-      chip.append(img, el("span", "name", p.label));
-    }
-    chip.addEventListener("click", () => setActiveChip(chip));
+    const chip = el("button", "chip");
+    chip.type = "button";
+    chip.append(platformIcon(p), el("span", "name", p.label));
+    chip.addEventListener("click", () => { setActiveChip(chip); openPlatform(p, chip); });
     wrap.append(chip);
   });
   // klik di luar chip = semua kembali normal
-  document.addEventListener("click", (e) => { if (!e.target.closest(".chip")) setActiveChip(null); });
+  document.addEventListener("click", (e) => { if (!modalOpen() && !e.target.closest(".chip")) setActiveChip(null); });
+  $("pfClose").addEventListener("click", closePlatform);
+  $("pfModal").addEventListener("click", (e) => { if (e.target === $("pfModal")) closePlatform(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePlatform(); });
 }
 
 function setActiveChip(chip) {
@@ -475,7 +602,7 @@ function renderHistory() {
       thumb.innerHTML = svg("video", 24);
     }
     const main = el("div", "h-main");
-    main.append(el("div", "h-title", h.title || h.url), el("div", "h-sub", `${h.platform || ""} · ${fmt.format(h.ts)}`));
+    main.append(el("div", "h-title", h.title || shortLink(h.url)), el("div", "h-sub", `${h.platform || ""} · ${fmt.format(h.ts)}`));
     open.append(thumb, main);
     open.addEventListener("click", () => {
       location.hash = "#/";
@@ -594,6 +721,16 @@ function init() {
   });
   refreshText();
   route();
+}
+
+// Tautan panjang ditampilkan ringkas di riwayat (tanpa https:// dan www.)
+function shortLink(url) {
+  try {
+    const u = new URL(url);
+    return u.hostname.replace(/^(www|m|vt|vm)\./, "") + u.pathname.replace(/\/$/, "") + u.search;
+  } catch {
+    return url;
+  }
 }
 
 init();

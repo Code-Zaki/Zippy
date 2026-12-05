@@ -1,5 +1,6 @@
 import { CONFIG } from "./config.js";
 import { detectPlatform } from "./platforms.js";
+import { nexaPlan, NEXA } from "./nexa.js";
 
 export class ZippyError extends Error {
   constructor(key, vars) {
@@ -68,6 +69,7 @@ const IMAGE_EXT = /^(jpe?g|png|webp|gif|avif|bmp)$/;
 const VIDEO_EXT = /^(mp4|webm|mov|mkv|m3u8|flv|avi)$/;
 
 function classify(item, platform) {
+  if (item.kind) return item.kind;
   const ext = extFromUrl(item.url);
   if (AUDIO_EXT.test(ext)) return "audio";
   if (IMAGE_EXT.test(ext)) return "image";
@@ -81,6 +83,10 @@ function classify(item, platform) {
 
 // [kunci nama, badge] untuk satu opsi unduhan
 export function describeOption(item) {
+  if (item.badge) {
+    const key = item.kind === "audio" ? "dl.mp3" : item.kind === "image" ? "dl.photo" : item.kind === "video" ? "dl.mp4" : "dl.file";
+    return [key, item.badge];
+  }
   if (item.kind === "audio") {
     const e = extFromUrl(item.url);
     return ["dl.mp3", AUDIO_EXT.test(e) ? e.toUpperCase() : "MP3"];
@@ -137,6 +143,27 @@ function findThumbnail(info, depth = 0) {
   return "";
 }
 
+// Daftar lagu/item (playlist, album). Hanya dianggap playlist bila ada 2 item atau lebih yang punya tautan.
+function extractTracks(info, kind) {
+  const list = [info.tracks, info.items, info.songs, info.entries, info.playlist].find(Array.isArray);
+  if (!list || list.length < 2) return [];
+  const tracks = list
+    .map((tr) => {
+      if (!isObject(tr)) return null;
+      const url = toUrls(tr.download ?? tr.downloads ?? tr.downloadUrl ?? tr.url ?? tr.link ?? tr.audio ?? tr.mp3 ?? "")[0];
+      if (!url) return null;
+      return {
+        url,
+        title: pickText(tr, ["title", "name", "track", "song"]),
+        artist: pickText(tr, ["artist", "artists", "singer", "author"]),
+        thumbnail: pickText(tr, ["thumbnail", "cover", "image", "thumb"]),
+        type: kind || "mp3",
+      };
+    })
+    .filter(Boolean);
+  return tracks.length >= 2 ? tracks : [];
+}
+
 function normalizeMedia(raw, kind) {
   const info = {
     ...raw,
@@ -160,28 +187,63 @@ function normalizeMedia(raw, kind) {
     size: pickText(info, ["size", "filesize", "file_size"]),
     thumbnail: pickText(info, ["thumbnail", "thumbnail_url", "thumb", "cover", "origin_cover", "dynamic_cover", "image"]) || findThumbnail(info),
     downloads: downloads.filter((d) => isValidUrl(d.url)),
+    tracks: extractTracks(info, kind),
     // tiap hasil membawa jenis bawaan agar fallback tetap bisa dipakai
     _kind: kind,
   };
 }
 
-async function requestOne(call, url) {
-  const qs = new URLSearchParams({ url, ...(call.params || {}), apikey: CONFIG.apiKey });
-  const response = await fetch(`${CONFIG.baseUrl}${call.ep}?${qs}`);
+const statusOk = (data) => {
+  if (!data || typeof data !== "object") return false;
+  if (data.status === false || data.success === false) return false;
+  if (typeof data.status === "string" && /^(error|fail|failed)$/i.test(data.status)) return false;
+  return Boolean(data.status || data.success || data.result || data.data);
+};
+
+async function requestOne(src, call, url) {
+  const qs = new URLSearchParams({ url, ...(call.params || {}) });
+  if (src.key) qs.set("apikey", src.key);
+  const response = await fetch(`${src.base}${call.ep}?${qs}`);
   if (!response.ok) throw new ZippyError("err.server", { code: response.status });
   const data = await response.json();
-  if (!data.status) throw new Error(data.msg || data.message || "") ;
-  return normalizeMedia(data, call.kind);
+  if (!statusOk(data)) throw new Error(data.msg || data.message || "");
+  return call.adapt ? call.adapt(data) : normalizeMedia(data, call.kind);
 }
 
-async function attempt(calls, url) {
-  const settled = await Promise.allSettled(calls.map((c) => requestOne(c, url)));
+async function attempt(src, calls, url) {
+  const settled = await Promise.allSettled(calls.map((c) => requestOne(src, c, url)));
   const ok = settled.filter((s) => s.status === "fulfilled").map((s) => s.value);
   if (ok.length === 0) {
     const reason = settled[0].reason;
     throw reason instanceof Error && reason.message ? reason : new ZippyError("err.unavailable");
   }
   return ok;
+}
+
+// Satu sumber API = hasil gabungan semua panggilannya (+ cadangan bila gagal).
+async function runSource(src, url) {
+  let ok;
+  try {
+    ok = await attempt(src, src.calls, url);
+  } catch (firstError) {
+    ok = null;
+    for (const fb of src.fallback || []) {
+      try { ok = await attempt(src, [fb], url); break; } catch { /* coba cadangan berikutnya */ }
+    }
+    if (!ok) throw firstError;
+  }
+  const seen = new Set();
+  const merged = {
+    title: ok.map((m) => m.title).find(Boolean) || "",
+    author: ok.map((m) => m.author).find(Boolean) || "",
+    size: ok.map((m) => m.size).find(Boolean) || "",
+    thumbnail: ok.map((m) => m.thumbnail).find(Boolean) || "",
+    downloads: ok.flatMap((m) => m.downloads).filter((d) => (seen.has(d.url) ? false : seen.add(d.url))),
+    tracks: ok.flatMap((m) => m.tracks),
+  };
+  // sumber tanpa tautan unduhan dianggap gagal supaya tidak "menang" balapan dengan hasil kosong
+  if (!merged.downloads.length && !merged.tracks.length) throw new ZippyError("err.unavailable");
+  return merged;
 }
 
 async function fetchOembed(url) {
@@ -202,45 +264,76 @@ async function fetchOembed(url) {
   }
 }
 
-export async function fetchMedia(url) {
-  const platform = detectPlatform(url);
-  if (!platform) throw new ZippyError("err.unsupported");
-
-  const plan = platform.plan(url);
-  let ok;
-  try {
-    ok = await attempt(plan.calls, url);
-  } catch (firstError) {
-    let recovered = null;
-    for (const fb of plan.fallback) {
-      try { recovered = await attempt([fb], url); break; } catch { /* coba cadangan berikutnya */ }
-    }
-    if (!recovered) throw firstError;
-    ok = recovered;
-  }
-
-  const seen = new Set();
-  const downloads = ok
-    .flatMap((m) => m.downloads)
-    .filter((d) => (seen.has(d.url) ? false : seen.add(d.url)))
-    .map((d) => ({ ...d, kind: classify(d, platform) }));
-
-  const media = {
+function buildMedia(platform, m) {
+  return {
     platform: platform.id,
     platformLabel: platform.label,
     defaultExt: platform.ext || "",
-    title: ok.map((m) => m.title).find(Boolean) || "",
-    author: ok.map((m) => m.author).find(Boolean) || "",
-    size: ok.map((m) => m.size).find(Boolean) || "",
-    thumbnail: ok.map((m) => m.thumbnail).find(Boolean) || "",
-    downloads,
+    title: m.title,
+    author: m.author,
+    size: m.size,
+    thumbnail: m.thumbnail,
+    downloads: m.downloads.map((d) => ({ ...d, kind: classify(d, platform) })),
+    tracks: m.tracks.map((tr) => ({ ...tr, kind: classify(tr, platform) })),
   };
+}
 
-  if (!media.title || !media.author || !media.thumbnail) {
-    const extra = await fetchOembed(url);
-    media.title ||= extra.title || "";
-    media.author ||= extra.author || "";
-    media.thumbnail ||= extra.thumbnail || "";
-  }
-  return media;
+function sourcesFor(platform, url) {
+  const plan = platform.plan(url);
+  const list = [{ name: "main", base: CONFIG.baseUrl, key: CONFIG.apiKey, calls: plan.calls, fallback: plan.fallback }];
+  const nx = nexaPlan(platform.id, url);
+  if (nx) list.push({ name: "nexa", base: NEXA.baseUrl, key: NEXA.apiKey || "", calls: nx, fallback: [] });
+  return list;
+}
+
+// Semua sumber dipanggil bersamaan. Yang pertama berhasil langsung dikembalikan.
+// Sumber lain yang menyusul hanya mengisi judul / @username / ukuran yang masih kosong lewat onUpdate(patch, media).
+// Thumbnail tidak pernah diganti setelah kartu tampil.
+export function fetchMedia(url, onUpdate = () => {}) {
+  const platform = detectPlatform(url);
+  if (!platform) return Promise.reject(new ZippyError("err.unsupported"));
+  const sources = sourcesFor(platform, url);
+
+  return new Promise((resolve, reject) => {
+    let media = null;
+    let left = sources.length;
+    let firstError = null;
+
+    const fill = (m) => {
+      if (!media) return;
+      const patch = {};
+      for (const key of ["title", "author", "size"]) if (!media[key] && m[key]) patch[key] = m[key];
+      if (Object.keys(patch).length) {
+        Object.assign(media, patch);
+        onUpdate(patch, media);
+      }
+    };
+
+    sources.forEach((src) => {
+      runSource(src, url)
+        .then((m) => {
+          if (!media) {
+            media = buildMedia(platform, m);
+            resolve(media);
+            if (!media.title || !media.author) fetchOembed(url).then(fill);
+          } else {
+            fill(m);
+          }
+        })
+        .catch((e) => { if (!firstError) firstError = e; })
+        .finally(() => {
+          left -= 1;
+          if (left === 0 && !media) reject(firstError || new ZippyError("err.unavailable"));
+        });
+    });
+  });
+}
+
+// Lagu dari playlist Nexa hanya punya link halaman; ambil file audionya sebelum diunduh.
+export async function resolveTrack(track) {
+  if (!track.page) return track;
+  const media = await fetchMedia(track.url);
+  const audio = media.downloads.find((d) => d.kind === "audio") || media.downloads[0];
+  if (!audio) throw new ZippyError("err.unavailable");
+  return audio;
 }
