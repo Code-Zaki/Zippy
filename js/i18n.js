@@ -54,7 +54,7 @@ const DICT = {
     "pf.terabox": "Unduh berbagai file yang tersimpan dan dibagikan melalui TeraBox.",
     "pf.videy": "Unduh video dari Videy melalui tautan video.",
     "pf.x": "Unduh video dan GIF dari postingan X (Twitter) melalui tautan postingan.",
-    "pf.xnxx": "Video dari XNXX (konten dewasa).",
+    "pf.xnxx": "Unduh video dari XNXX (konten dewasa).",
   },
   en: {
     "app.sub": "Save anything, from anywhere.",
@@ -111,7 +111,7 @@ const DICT = {
     "pf.terabox": "Download files stored and shared through TeraBox.",
     "pf.videy": "Download Videy videos from a video link.",
     "pf.x": "Download videos and GIFs from X (Twitter) posts using a post link.",
-    "pf.xnxx": "Videos from XNXX (adult content).",
+    "pf.xnxx": "Download videos from XNXX (adult content).",
   },
 };
 
