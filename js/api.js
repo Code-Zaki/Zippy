@@ -207,7 +207,7 @@ async function requestOne(src, call, url) {
   if (!response.ok) throw new ZippyError("err.server", { code: response.status });
   const data = await response.json();
   if (!statusOk(data)) throw new Error(data.msg || data.message || "");
-  return call.adapt ? call.adapt(data) : normalizeMedia(data, call.kind);
+  return call.adapt ? call.adapt(data, url) : normalizeMedia(data, call.kind);
 }
 
 async function attempt(src, calls, url) {

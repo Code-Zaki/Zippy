@@ -33,7 +33,38 @@ const ADAPT = {
   instagram(raw) {
     const out = empty();
     const urls = (raw.result && raw.result.urls) || [];
-    out.downloads = urls.filter(isHttp).map((u) => (/[?&]sf=mp3\b/.test(u) ? dl(u, "audio", "MP3") : dl(u, "video", "HD")));
+    out.downloads = urls.filter(isHttp).map((u) => (/[?&]sf=mp3\b/.test(u) ? dl(u, "audio", "MP3") : dl(u, "video", "HD 2")));
+    return out;
+  },
+
+  // /api/sanapsave -> { ok, meta, media: { video[], image[], audio[] } } (Instagram via SnapSave)
+  sanapsave(raw) {
+    const out = empty();
+    const m = raw.media || {};
+    const meta = raw.meta || {};
+    out.title = clean(meta.caption);
+    const au = clean(meta.author);
+    out.author = au && au !== "media" ? au : "";
+    const pick = (arr) => (Array.isArray(arr) ? arr.filter((x) => isHttp(x && x.url)) : []);
+    const videos = pick(m.video), images = pick(m.image), audios = pick(m.audio);
+    out.thumbnail = images[0] ? images[0].url : "";
+    videos.forEach((v) => out.downloads.push(dl(v.url, "video", "HD")));
+    audios.forEach((a) => out.downloads.push(dl(a.url, "audio", "MP3")));
+    if (!videos.length) images.forEach((i) => out.downloads.push(dl(i.url, "image", "JPG")));
+    return out;
+  },
+
+  // /api/igstories?username= -> { data: [{ type: "mp4"|"jpg", url }] }  (semua Story aktif akun itu)
+  igstories(raw, url) {
+    const out = empty();
+    const user = (/instagram\.com\/(?:stories\/)?([A-Za-z0-9._]+)/i.exec(url || "") || [])[1] || "";
+    out.title = user ? "Story @" + user : "Story";
+    out.author = user;
+    const list = Array.isArray(raw.data) ? raw.data : [];
+    list.filter((x) => isHttp(x && x.url)).forEach((x, i) => {
+      const video = /mp4|video/i.test(String(x.type || ""));
+      out.downloads.push(dl(x.url, video ? "video" : "image", "Story " + (i + 1)));
+    });
     return out;
   },
 
@@ -141,7 +172,17 @@ const one = (ep, adapt, params) => [{ ep, adapt, ...(params ? { params } : {}) }
 export function nexaPlan(platformId, url) {
   switch (platformId) {
     case "tiktok": return one("api/snaptik/", ADAPT.tiktok);
-    case "instagram": return one("api/ig", ADAPT.instagram);
+    case "instagram": {
+      // link profil (instagram.com/username) = semua Story aktif akun itu
+      const profile = /instagram\.com\/([A-Za-z0-9._]+)\/?(?:[?#].*)?$/i.exec(url);
+      if (profile && !/^(p|reel|reels|tv|stories|explore|accounts|s|direct)$/i.test(profile[1])) {
+        return [{ ep: "api/igstories/", adapt: ADAPT.igstories, params: { username: profile[1] } }];
+      }
+      const calls = [{ ep: "api/sanapsave", adapt: ADAPT.sanapsave }, { ep: "api/ig", adapt: ADAPT.instagram }];
+      const story = /instagram\.com\/stories\/([^/?#]+)/i.exec(url);
+      if (story && story[1] !== "highlights") calls.unshift({ ep: "api/igstories/", adapt: ADAPT.igstories, params: { username: story[1] } });
+      return calls;
+    }
     case "facebook": return one("api/fb", ADAPT.facebook);
     case "youtube":
       if (/youtube\.com\/(post|playlist)/i.test(url)) return null;
