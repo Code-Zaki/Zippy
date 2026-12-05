@@ -1,7 +1,7 @@
 // Service worker Zippy: menyimpan tampilan aplikasi supaya tetap terbuka saat sinyal buruk/offline.
 // Selalu mengutamakan file terbaru dari server. API dan unduhan TIDAK pernah disimpan.
 // Setiap kali ada perubahan besar, naikkan angka versi di bawah ini.
-const CACHE = "zippy-v3";
+const CACHE = "zippy-v4";
 const SHELL = [
   "./", "index.html", "manifest.webmanifest", "assets/icon.svg", "css/app.css",
   "js/main.js", "js/api.js", "js/bg.js", "js/config.js", "js/i18n.js", "js/icons.js", "js/platforms.js", "js/platform-icons.js", "js/nexa.js", "js/store.js",
