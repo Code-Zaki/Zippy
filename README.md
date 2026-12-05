@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://readme-typing-svg.demolab.com?font=Inter&weight=800&size=54&duration=2500&pause=1200&color=1A1917&center=true&vCenter=true&width=420&height=80&lines=ZIPPY+%E2%9A%A1" alt="Zippy" />
+<img src="https://readme-typing-svg.demolab.com?font=Inter&weight=800&size=54&duration=2500&pause=1200&color=fffbf2&center=true&vCenter=true&width=420&height=80&lines=ZIPPY+%E2%9A%A1" alt="Zippy" />
 
 **Paste a link. Hit analyze. Save it.**
 <br>
