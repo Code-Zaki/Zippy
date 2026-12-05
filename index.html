@@ -158,6 +158,20 @@
       </main>
     </div>
 
+    <div id="pfModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pfName">
+      <div class="modal-card">
+        <button type="button" class="icon-btn modal-x" id="pfClose" data-i18n-aria="modal.close" data-icon="close"></button>
+        <div class="modal-logo" id="pfLogo"></div>
+        <h3 id="pfName"></h3>
+        <p class="modal-desc" id="pfDesc"></p>
+        <div class="modal-fmt">
+          <span class="mini-label" data-i18n="modal.formats"></span>
+          <p id="pfFormats"></p>
+        </div>
+        <a class="btn block primary" id="pfVisit" target="_blank" rel="noopener noreferrer"><span data-i18n="modal.visit"></span><span class="ext">↗</span></a>
+      </div>
+    </div>
+
     <div id="toasts" class="toasts" aria-live="polite"></div>
     <script type="module" src="js/main.js"></script>
   </body>
