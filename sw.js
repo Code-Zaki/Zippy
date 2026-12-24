@@ -1,10 +1,10 @@
 // Service worker Zippy: menyimpan tampilan aplikasi supaya tetap terbuka saat sinyal buruk/offline.
 // Selalu mengutamakan file terbaru dari server. API dan unduhan TIDAK pernah disimpan.
 // Setiap kali ada perubahan besar, naikkan angka versi di bawah ini.
-const CACHE = "zippy-v7";
+const CACHE = "zippy-v8";
 const SHELL = [
   "./", "index.html", "manifest.webmanifest", "assets/icon.svg", "css/app.css",
-  "js/main.js", "js/api.js", "js/bg.js", "js/config.js", "js/filename.js", "js/i18n.js", "js/icons.js", "js/platforms.js", "js/platform-icons.js", "js/nexa.js", "js/store.js",
+  "js/main.js", "js/apk.js", "js/api.js", "js/bg.js", "js/config.js", "js/filename.js", "js/i18n.js", "js/icons.js", "js/platforms.js", "js/platform-icons.js", "js/nexa.js", "js/store.js",
 ];
 
 self.addEventListener("install", (e) => {
@@ -23,7 +23,7 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   const url = new URL(req.url);
   // hanya file milik Zippy sendiri; lewati API, proxy unduhan, dan domain lain
-  if (req.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
+  if (req.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/") || url.pathname.endsWith(".apk")) return;
 
   e.respondWith(
     fetch(req)
