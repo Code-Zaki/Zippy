@@ -240,60 +240,96 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border-radius
   .brand h1 { font-size: 40px; }
 }
 
-/* ---------- Tombol unduh APK ---------- */
-.apk-slot { display: flex; justify-content: center; height: 52px; margin-top: 26px; }
-.apk-slot + .supported { margin-top: 26px; }
+/* ---------- Tombol unduh APK (melayang, warna mengikuti tema) ---------- */
 .apk-btn {
-  display: flex; align-items: center; justify-content: center; width: 300px; max-width: 100%; height: 52px; overflow: hidden;
-  border: 1.5px solid #1a1917; border-radius: 999px; background: #1a1917; color: #fff; font-weight: 600; font-size: 14px; white-space: nowrap;
-  box-shadow: 0 0 0 2px var(--bg), 4px 4px 0 2px #1a1917; -webkit-user-select: none; user-select: none;
-  transition: translate 0.12s var(--ease), box-shadow 0.12s var(--ease);
+  position: fixed; z-index: 30; right: calc(18px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; justify-content: center; width: 264px; height: 52px; overflow: hidden;
+  border: 1.5px solid var(--primary); border-radius: 26px; background: var(--primary); color: var(--on-primary);
+  font-weight: 600; font-size: 14px; white-space: nowrap; box-shadow: 0 0 0 2px var(--bg), 4px 4px 0 2px var(--text-2);
+  -webkit-user-select: none; user-select: none; animation: apk-in 0.3s var(--ease);
+  transition: width 0.3s var(--ease), translate 0.12s var(--ease), box-shadow 0.12s var(--ease), background 0.2s, color 0.2s, border-color 0.2s;
 }
+@keyframes apk-in { from { opacity: 0; translate: 0 16px; } }
 .apk-ico { display: grid; place-items: center; flex: none; }
-.apk-label { max-width: 240px; margin-left: 10px; overflow: hidden; transition: opacity 0.25s var(--ease), max-width 0.3s var(--ease), margin 0.3s var(--ease); }
-.apk-btn.fab { position: fixed; z-index: 30; right: calc(18px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); width: 52px; }
+.apk-label { max-width: 220px; margin-left: 10px; overflow: hidden; transition: opacity 0.2s var(--ease), max-width 0.3s var(--ease), margin 0.3s var(--ease); }
+.apk-btn.fab { width: 52px; }
 .apk-btn.fab .apk-label { max-width: 0; margin-left: 0; opacity: 0; }
-.apk-btn:active { translate: 3px 3px; box-shadow: 0 0 0 2px var(--bg), 1px 1px 0 2px #1a1917; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .apk-btn { border-color: rgba(230, 224, 212, 0.45); } }
-:root[data-theme="dark"] .apk-btn { border-color: rgba(230, 224, 212, 0.45); }
-body.has-fab .toasts { bottom: calc(86px + env(safe-area-inset-bottom)); }
-#page-home { padding-bottom: 48px; } /* ruang agar tombol melayang tidak menutup chip terakhir */
+.apk-btn:active, .apk-btn.pressed { translate: 3px 3px; box-shadow: 0 0 0 2px var(--bg), 1px 1px 0 2px var(--text-2); }
+body.apk-on .toasts { bottom: calc(86px + env(safe-area-inset-bottom)); }
+#page-home { padding-bottom: 56px; } /* ruang gulir agar chip terakhir tidak tertutup tombol */
 .apk-row .row-text { min-width: 0; }
 
-/* ---------- Micro-interactions ---------- */
-/* tekan: turun sedikit, bayangan mengecil */
-.btn, .chip, .dl-all { transition: transform 0.14s var(--ease), box-shadow 0.14s var(--ease), background 0.2s; }
-.icon-btn, .field-btn, .copy-btn, .res-close, .bg-opt, .seg button, .dl { transition: translate 0.14s var(--ease), background 0.2s var(--ease), color 0.2s var(--ease); }
-.btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 1px 1px 0 var(--primary); }
-.dl-all:active:not(:disabled) { transform: translateY(2px); }
-.icon-btn:active, .field-btn:active:not(:disabled), .copy-btn:active, .res-close:active, .bg-opt:active, .seg button:active, .dl:active:not(:disabled), .h-open:active { translate: 0 1px; }
-@media (hover: hover) {
-  .chip:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--primary); }
-  .chip.is-on:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--primary); }
+/* ---------- Efek tekan (neo-brutalism) ---------- */
+/* .pressed dipasang js/press.js agar ketukan cepat tetap terlihat; :active untuk keyboard */
+.btn, .chip, .dl-all, .copy-btn, .icon-btn, .field-btn, .res-close, .bg-opt, .seg button, .dl, .h-open, .row.link, .toggle-row, .brand, .h-item {
+  transition: translate 0.12s var(--ease), scale 0.12s var(--ease), transform 0.14s var(--ease), box-shadow 0.12s var(--ease), background-color 0.18s var(--ease), color 0.18s var(--ease);
 }
-.chip:active, .chip.is-on:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--primary); }
+/* warna bayangan: tegas di tema terang, diredam di tema gelap */
+:root { --hard: var(--primary); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --hard: #5c574e; } }
+:root[data-theme="dark"] { --hard: #5c574e; }
+/* tombol berkotak: punya bayangan tegas yang mengecil saat ditekan */
+.btn, .chip, .copy-btn { box-shadow: 3px 3px 0 var(--hard); }
+.btn.primary, .dl-all { box-shadow: 4px 4px 0 var(--text-2); }
+.btn.small { box-shadow: 2px 2px 0 var(--hard); }
+.photo .btn { box-shadow: 2px 2px 0 var(--hard); }
+.btn:disabled, .dl-all:disabled { box-shadow: 1px 1px 0 var(--text-2); }
+@media (hover: hover) {
+  .btn:hover:not(:disabled) { box-shadow: 4px 4px 0 var(--hard); transform: translate(-1px, -1px); }
+  .btn.primary:hover:not(:disabled) { box-shadow: 5px 5px 0 var(--text-2); }
+  .chip:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--hard); }
+}
+.chip.is-on, .chip.is-on:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--primary); }
+.btn:active:not(:disabled), .btn.pressed:not(:disabled), .chip:active, .chip.pressed, .chip.is-on.pressed, .copy-btn:active, .copy-btn.pressed {
+  transform: none; translate: 3px 3px; box-shadow: 0 0 0 var(--primary);
+}
+.btn.small:active:not(:disabled), .btn.small.pressed:not(:disabled) { translate: 2px 2px; }
+.btn.primary:active:not(:disabled), .btn.primary.pressed:not(:disabled), .dl-all:active:not(:disabled), .dl-all.pressed:not(:disabled) {
+  transform: none; translate: 3px 3px; box-shadow: 1px 1px 0 var(--text-2);
+}
+/* tombol ikon & pilihan: turun, mengecil sedikit, latar berkedip */
+.icon-btn:active, .icon-btn.pressed, .field-btn:active:not(:disabled), .field-btn.pressed, .res-close:active, .res-close.pressed, .bg-opt:active, .bg-opt.pressed, .seg button:active, .seg button.pressed, .brand:active, .brand.pressed { translate: 0 2px; scale: 0.92; }
+.icon-btn:not([aria-current]):active, .icon-btn:not([aria-current]).pressed, .field-btn:not([aria-pressed="true"]).pressed { background-color: var(--surface-high); }
+/* baris daftar */
+.dl:active:not(:disabled), .dl.pressed, .row.link:active, .row.link.pressed, .toggle-row:active, .toggle-row.pressed { background-color: var(--surface-high); translate: 0 2px; }
+.h-item:has(.h-open.pressed), .h-item:has(.h-open:active) { translate: 0 2px; background-color: var(--surface-high); }
 
-/* input fokus */
-.field { transition: box-shadow 0.22s var(--ease), background 0.22s var(--ease); }
-.field:focus-within { background: var(--bg); }
-.field .lead { transition: transform 0.22s var(--ease); }
-.field:focus-within .lead { transform: translateY(-50%) scale(1.1); }
+/* ---------- Input ---------- */
+.field { box-shadow: 0 0 0 var(--primary); transition: box-shadow 0.2s var(--ease), background-color 0.2s var(--ease), translate 0.2s var(--ease); }
+.field:focus-within { background: var(--bg); box-shadow: 4px 4px 0 var(--primary); translate: -1px -1px; }
+.field .lead { transition: transform 0.2s var(--ease); }
+.field:focus-within .lead { transform: translateY(-50%) scale(1.15); }
+.field.batch textarea { animation: rise 0.22s var(--ease); }
 
-/* clipboard berhasil */
+/* ---------- Loading & feedback ---------- */
 .field-btn.ok { color: var(--ok); }
-.field-btn.ok svg { animation: pop 0.25s var(--ease); }
-@keyframes pop { from { opacity: 0; transform: scale(0.6); } }
-
-/* analisis berlangsung */
+.field-btn.ok svg { animation: pop 0.28s var(--ease); }
+@keyframes pop { from { opacity: 0; scale: 0.3; } }
 .btn.loading::before { content: ""; width: 16px; height: 16px; flex: none; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; }
 .btn.loading:disabled { opacity: 0.8; cursor: progress; }
+.status { animation: rise 0.22s var(--ease); }
+.res { animation: card-in 0.3s var(--ease); }
+.res .dl, .res .track, .res .photo { animation: item-in 0.26s var(--ease) backwards; }
+.res :is(.dl, .track, .photo):nth-child(2) { animation-delay: 0.05s; }
+.res :is(.dl, .track, .photo):nth-child(3) { animation-delay: 0.1s; }
+.res :is(.dl, .track, .photo):nth-child(n+4) { animation-delay: 0.14s; }
+@keyframes card-in { from { opacity: 0; translate: 0 18px; } }
+.toast.out { opacity: 0; translate: 0 8px; transition: opacity 0.2s var(--ease), translate 0.2s var(--ease); }
 
-/* pindah halaman & riwayat */
-.page { animation: page-in 0.18s var(--ease); }
-@keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
-.h-item.enter { animation: item-in 0.25s var(--ease); }
-@keyframes item-in { from { opacity: 0; transform: translateX(-12px); } }
-.h-item.leaving { opacity: 0; transform: translateX(16px); pointer-events: none; transition: opacity 0.18s var(--ease), transform 0.18s var(--ease); }
+/* ---------- Halaman, chip, riwayat ---------- */
+.page { animation: page-in 0.28s var(--ease); }
+@keyframes page-in { from { opacity: 0; translate: 0 16px; } }
+.page .chip, .page .group { animation: card-in 0.26s var(--ease) backwards; }
+.page :is(.chip, .group):nth-of-type(2) { animation-delay: 0.04s; }
+.page :is(.chip, .group):nth-of-type(3), .page .chip:nth-of-type(4) { animation-delay: 0.08s; }
+.page :is(.chip, .group):nth-of-type(n+4):not(:nth-of-type(4)) { animation-delay: 0.12s; }
+.history-list.intro .h-item { animation: item-in 0.28s var(--ease) backwards; }
+.history-list.intro .h-item:nth-child(2) { animation-delay: 0.05s; }
+.history-list.intro .h-item:nth-child(3) { animation-delay: 0.1s; }
+.history-list.intro .h-item:nth-child(n+4) { animation-delay: 0.14s; }
+@keyframes item-in { from { opacity: 0; translate: -22px 0; } }
+.h-item.leaving { opacity: 0; translate: 48px 0; pointer-events: none; transition: opacity 0.2s var(--ease), translate 0.2s var(--ease); }
+#bgBody { transition: opacity 0.22s var(--ease); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
