@@ -33,12 +33,10 @@ export const PLATFORMS = [
   { id: "snackvideo", formats: "MP4", home: "https://www.snackvideo.com", label: "SnackVideo", icon: "snackvideo", match: /snackvideo\.com|sck\.io/i, kind: "video", plan: one("snackvideo") },
   { id: "soundcloud", formats: "MP3", home: "https://soundcloud.com", label: "SoundCloud", icon: "soundcloud", match: /soundcloud\.com|snd\.sc/i, kind: "audio", plan: one("soundcloud") },
   { id: "terabox", formats: "File", home: "https://www.terabox.com", label: "Terabox", icon: "terabox", match: /tera(box|share|fileshare)|1024tera|4funbox|mirrobox|nephobox|momerybox/i, kind: "file", plan: one("terabox") },
-  { id: "videy", formats: "MP4", home: "https://videy.co", label: "Videy", icon: "videy", match: /videy\.co/i, kind: "video", plan: one("videy") },
   {
     id: "x", formats: "MP4 · JPG", home: "https://x.com", label: "X / Twitter", icon: "x", match: /(?:^|\/\/)(?:www\.|mobile\.)?(?:x|twitter)\.com|t\.co\//i, kind: "video",
     plan: () => ({ calls: [{ ep: "x" }], fallback: [{ ep: "x2" }] }),
   },
-  { id: "xnxx", formats: "MP4", home: "https://www.xnxx.com", label: "XNXX", icon: "xnxx", match: /xnxx\.(com|tv)/i, kind: "video", plan: one("xnxx") },
 ];
 
 export function detectPlatform(url) {
