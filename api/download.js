@@ -42,7 +42,10 @@ module.exports = async (req, res) => {
 
   const { url, name } = req.query;
   if (typeof url !== "string") return res.status(400).json({ error: "bad url" });
-  const filename = String(name || "zippy.bin").replace(/[^\w.-]/g, "_").slice(0, 80) || "zippy.bin";
+  // nama boleh berisi spasi, huruf non-Latin, dan emoji (dari caption)
+  const filename = Array.from(String(name || "").replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, " ").toWellFormed()).slice(0, 200).join("").trim() || "zippy.bin";
+  const ascii = filename.replace(/[^\x20-\x7e]/g, "_");
+  const encoded = encodeURIComponent(filename).replace(/['()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
 
   try {
     const upstream = await fetchFollow(url);
@@ -51,7 +54,7 @@ module.exports = async (req, res) => {
     res.setHeader("Content-Type", upstream.headers.get("content-type") || "application/octet-stream");
     const len = upstream.headers.get("content-length");
     if (len) res.setHeader("Content-Length", len);
-    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    res.setHeader("Content-Disposition", `attachment; filename="${ascii}"; filename*=UTF-8''${encoded}`);
     res.setHeader("Cache-Control", "no-store");
 
     const stream = Readable.fromWeb(upstream.body);
