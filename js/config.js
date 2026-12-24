@@ -11,6 +11,13 @@ export const CONFIG = {
   iconDir: "Icon/",
   version: "v1.0",
   author: "Zaki",
+  // Unduhan aplikasi Android. Ganti di sini bila APK diperbarui (kosongkan url untuk menyembunyikan tombolnya).
+  apk: {
+    url: "./zippy-v7.0.0.apk", // relatif terhadap index.html
+    fileName: "Zippy.apk",     // nama file hasil unduhan
+    version: "7.0.0",
+    minAndroid: "7.0",
+  },
   links: {
     whatsapp: "https://wa.me/6285122145018",
     instagram: "https://instagram.com/zkyx1_",
