@@ -54,6 +54,14 @@
 
           <div id="results"></div>
 
+          <!-- tombol unduh APK: tinggi slot tetap, jadi tidak ada geseran saat tombol melayang -->
+          <div class="apk-slot" id="apkSlot">
+            <a class="apk-btn" id="apkFab" data-apk aria-label="Download Zippy for Android">
+              <span class="apk-ico" data-icon="download" data-size="22"></span>
+              <span class="apk-label">Download Zippy for Android</span>
+            </a>
+          </div>
+
           <section class="supported">
             <span class="section-label center" data-i18n="platforms.label"></span>
             <div class="chips" id="chips"></div>
@@ -110,6 +118,14 @@
               <span class="row-text"><span class="row-label" data-i18n="settings.cacheSize"></span><span class="row-desc" id="cacheSize"></span></span>
               <button type="button" class="btn small" id="cacheClear"><span data-icon="trash" data-size="16"></span><span data-i18n="settings.cacheClear"></span></button>
             </div>
+          </div>
+
+          <div class="group" id="apkGroup">
+            <h3 class="group-title" data-i18n="settings.app"></h3>
+            <a class="row link apk-row" data-apk>
+              <span class="row-text"><span class="row-label" data-i18n="settings.apk"></span><span class="row-desc" id="apkInfo"></span></span>
+              <span class="chev" data-icon="download" data-size="22"></span>
+            </a>
           </div>
 
           <div class="group">
