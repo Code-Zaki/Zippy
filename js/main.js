@@ -25,7 +25,8 @@ const save = (patch) => { S = settings.set(patch); };
 function toast(message, isError = false, ms = 3200) {
   const node = el("div", "toast" + (isError ? " err" : ""), message);
   $("toasts").append(node);
-  setTimeout(() => node.remove(), ms);
+  setTimeout(() => node.classList.add("out"), ms);
+  setTimeout(() => node.remove(), ms + 220);
 }
 
 /* ================= Tema ================= */
@@ -87,7 +88,12 @@ function route() {
   const mark = (id, on) => (on ? $(id).setAttribute("aria-current", "page") : $(id).removeAttribute("aria-current"));
   mark("navHistory", name === "history");
   mark("navSettings", name === "settings" || name === "bg");
-  if (name === "history") renderHistory();
+  if (name === "history") {
+    renderHistory();
+    const list = $("historyList");
+    list.classList.add("intro");
+    setTimeout(() => list.classList.remove("intro"), 600);
+  }
   if (name === "settings") renderSettings();
   if (name === "bg") paintBg();
   window.scrollTo(0, 0);
@@ -599,8 +605,6 @@ function setActiveChip(chip) {
 
 /* ================= Riwayat ================= */
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-// id yang sudah pernah tampil; hanya item baru yang diberi animasi masuk
-const seenHistory = new Set(historyStore.list().map((h) => h.id));
 
 function renderHistory() {
   const list = $("historyList");
@@ -614,10 +618,6 @@ function renderHistory() {
   const fmt = new Intl.DateTimeFormat(getLang() === "en" ? "en-GB" : "id-ID", { dateStyle: "medium", timeStyle: "short" });
   items.forEach((h) => {
     const item = el("div", "h-item");
-    if (!seenHistory.has(h.id) && !$("page-history").classList.contains("hidden")) {
-      item.classList.add("enter");
-      seenHistory.add(h.id);
-    }
     const open = el("button", "h-open");
     open.type = "button";
     const thumb = el("div", "h-thumb");
@@ -646,7 +646,7 @@ function renderHistory() {
       historyStore.remove(h.id);
       if (reduceMotion.matches) { renderHistory(); return; }
       item.classList.add("leaving");
-      setTimeout(renderHistory, 180);
+      setTimeout(renderHistory, 220);
     });
     item.append(open, del);
     list.append(item);
