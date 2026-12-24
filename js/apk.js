@@ -1,18 +1,17 @@
-// Tombol unduh APK: pil di Beranda, menjadi lingkaran melayang saat halaman digulir.
+// Tombol unduh APK melayang di kanan bawah: pil di atas halaman, lingkaran saat digulir.
 import { CONFIG } from "./config.js";
 
 const FAB_ON = 48;  // px: gulir melewati ini -> lingkaran
 const FAB_OFF = 16; // px: kembali di atas ini -> pil (jarak keduanya mencegah kedip)
-const MOTION = { duration: 300, easing: "cubic-bezier(0.2, 0, 0, 1)" };
 
 export function initApk() {
   const { url, fileName } = CONFIG.apk;
   const btn = document.getElementById("apkFab");
-  const slot = document.getElementById("apkSlot");
   const home = document.getElementById("page-home");
+  const form = document.getElementById("form");
+  const results = document.getElementById("results");
 
   if (!url) {
-    slot.classList.add("hidden");
     document.getElementById("apkGroup").classList.add("hidden");
     return;
   }
@@ -22,41 +21,33 @@ export function initApk() {
     a.download = fileName;
   });
 
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-  let fab = false;
   let queued = false;
-  let anim = null;
-
-  function setFab(next, animate) {
-    if (next === fab) return;
-    const from = btn.getBoundingClientRect(); // posisi sekarang, termasuk bila sedang beranimasi
-    anim?.cancel();
-    fab = next;
-    btn.classList.toggle("fab", next);
-    document.body.classList.toggle("has-fab", next);
-    if (!animate || reduce.matches || !btn.animate) return;
-    const to = btn.getBoundingClientRect();
-    anim = btn.animate([
-      { width: from.width + "px", transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)` },
-      { width: to.width + "px", transform: "translate(0, 0)" },
-    ], MOTION);
-  }
+  let scrolled = false;
 
   function update() {
     queued = false;
-    if (home.classList.contains("hidden")) return;
+    const onHome = !home.classList.contains("hidden");
+    btn.classList.toggle("hidden", !onHome);
+    document.body.classList.toggle("apk-on", onHome);
+    if (!onHome) return;
     const y = window.scrollY;
-    if (!fab && y > FAB_ON) setFab(true, true);
-    else if (fab && y < FAB_OFF) setFab(false, true);
+    if (y > FAB_ON) scrolled = true;
+    else if (y < FAB_OFF) scrolled = false;
+    // pil juga mengecil bila ada hasil, atau bila akan menimpa input/Analisis (layar pendek, keyboard terbuka)
+    const pillTop = window.innerHeight - 18 - 52;
+    const crowded = results.childElementCount > 0 || form.getBoundingClientRect().bottom + 8 > pillTop;
+    btn.classList.toggle("fab", scrolled || crowded);
   }
 
-  window.addEventListener("scroll", () => {
+  function schedule() {
     if (queued) return;
     queued = true;
     requestAnimationFrame(update);
-  }, { passive: true });
+  }
 
-  // pindah halaman: langsung kembali ke bentuk pil tanpa animasi
-  window.addEventListener("hashchange", () => setFab(false, false));
-  update();
+  window.addEventListener("scroll", schedule, { passive: true });
+  window.addEventListener("resize", schedule, { passive: true });
+  window.addEventListener("hashchange", schedule);
+  new MutationObserver(schedule).observe(results, { childList: true });
+  schedule();
 }
