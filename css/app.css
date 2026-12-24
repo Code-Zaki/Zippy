@@ -239,3 +239,63 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border-radius
   .photos { grid-template-columns: repeat(4, 1fr); }
   .brand h1 { font-size: 40px; }
 }
+
+/* ---------- Tombol unduh APK ---------- */
+.apk-slot { display: flex; justify-content: center; height: 52px; margin-top: 26px; }
+.apk-slot + .supported { margin-top: 26px; }
+.apk-btn {
+  display: flex; align-items: center; justify-content: center; width: 300px; max-width: 100%; height: 52px; overflow: hidden;
+  border: 1.5px solid #1a1917; border-radius: 999px; background: #1a1917; color: #fff; font-weight: 600; font-size: 14px; white-space: nowrap;
+  box-shadow: 0 0 0 2px var(--bg), 4px 4px 0 2px #1a1917; -webkit-user-select: none; user-select: none;
+  transition: translate 0.12s var(--ease), box-shadow 0.12s var(--ease);
+}
+.apk-ico { display: grid; place-items: center; flex: none; }
+.apk-label { max-width: 240px; margin-left: 10px; overflow: hidden; transition: opacity 0.25s var(--ease), max-width 0.3s var(--ease), margin 0.3s var(--ease); }
+.apk-btn.fab { position: fixed; z-index: 30; right: calc(18px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); width: 52px; }
+.apk-btn.fab .apk-label { max-width: 0; margin-left: 0; opacity: 0; }
+.apk-btn:active { translate: 3px 3px; box-shadow: 0 0 0 2px var(--bg), 1px 1px 0 2px #1a1917; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .apk-btn { border-color: rgba(230, 224, 212, 0.45); } }
+:root[data-theme="dark"] .apk-btn { border-color: rgba(230, 224, 212, 0.45); }
+body.has-fab .toasts { bottom: calc(86px + env(safe-area-inset-bottom)); }
+#page-home { padding-bottom: 48px; } /* ruang agar tombol melayang tidak menutup chip terakhir */
+.apk-row .row-text { min-width: 0; }
+
+/* ---------- Micro-interactions ---------- */
+/* tekan: turun sedikit, bayangan mengecil */
+.btn, .chip, .dl-all { transition: transform 0.14s var(--ease), box-shadow 0.14s var(--ease), background 0.2s; }
+.icon-btn, .field-btn, .copy-btn, .res-close, .bg-opt, .seg button, .dl { transition: translate 0.14s var(--ease), background 0.2s var(--ease), color 0.2s var(--ease); }
+.btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 1px 1px 0 var(--primary); }
+.dl-all:active:not(:disabled) { transform: translateY(2px); }
+.icon-btn:active, .field-btn:active:not(:disabled), .copy-btn:active, .res-close:active, .bg-opt:active, .seg button:active, .dl:active:not(:disabled), .h-open:active { translate: 0 1px; }
+@media (hover: hover) {
+  .chip:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--primary); }
+  .chip.is-on:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--primary); }
+}
+.chip:active, .chip.is-on:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--primary); }
+
+/* input fokus */
+.field { transition: box-shadow 0.22s var(--ease), background 0.22s var(--ease); }
+.field:focus-within { background: var(--bg); }
+.field .lead { transition: transform 0.22s var(--ease); }
+.field:focus-within .lead { transform: translateY(-50%) scale(1.1); }
+
+/* clipboard berhasil */
+.field-btn.ok { color: var(--ok); }
+.field-btn.ok svg { animation: pop 0.25s var(--ease); }
+@keyframes pop { from { opacity: 0; transform: scale(0.6); } }
+
+/* analisis berlangsung */
+.btn.loading::before { content: ""; width: 16px; height: 16px; flex: none; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; }
+.btn.loading:disabled { opacity: 0.8; cursor: progress; }
+
+/* pindah halaman & riwayat */
+.page { animation: page-in 0.18s var(--ease); }
+@keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
+.h-item.enter { animation: item-in 0.25s var(--ease); }
+@keyframes item-in { from { opacity: 0; transform: translateX(-12px); } }
+.h-item.leaving { opacity: 0; transform: translateX(16px); pointer-events: none; transition: opacity 0.18s var(--ease), transform 0.18s var(--ease); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  .spinner, .btn.loading::before { animation: spin 2.4s linear infinite !important; }
+}
