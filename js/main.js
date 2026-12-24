@@ -5,6 +5,7 @@ import { settings, historyStore, cache, fmtBytes } from "./store.js";
 import { PLATFORMS } from "./platforms.js";
 import { PLATFORM_SVG } from "./platform-icons.js";
 import { fetchMedia, resolveTrack, describeOption, extFromUrl, isValidUrl } from "./api.js";
+import { makeFilename } from "./filename.js";
 import { initBg, setBg, refreshBgTheme, PRESETS } from "./bg.js";
 
 const $ = (id) => document.getElementById(id);
@@ -221,12 +222,13 @@ async function analyze(urls) {
 /* ================= Unduh ================= */
 const DEFAULT_EXT = { audio: "mp3", video: "mp4", image: "jpg" };
 
-function buildFilename(item, platformExt) {
-  const d = new Date();
-  const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
-  const rand = Math.floor(100000 + Math.random() * 900000);
-  const ext = extFromUrl(item.url) || DEFAULT_EXT[item.kind] || platformExt || "bin";
-  return `zippy_${ymd}_${rand}.${ext}`;
+// meta = { title, source, index }
+function buildFilename(item, platformExt, meta) {
+  let ext = extFromUrl(item.url);
+  // file (MediaFire dll.) sering tanpa ekstensi di link: ambil dari nama file-nya
+  if (!ext && item.kind === "file") ext = (/\.([a-z0-9]{2,5})$/i.exec(meta.title || "") || [])[1] || "";
+  ext = ext || DEFAULT_EXT[item.kind] || platformExt || "bin";
+  return makeFilename({ ...meta, ext });
 }
 
 function saveBlob(blob, filename) {
@@ -242,8 +244,8 @@ function saveBlob(blob, filename) {
 
 // Unduh langsung. Bila CDN memblokir (CORS), lewat proxy /api/download.
 // Tidak pernah membuka tab baru; preview video hanya untuk dilihat.
-async function downloadFile(item, platformExt, setBusy) {
-  const filename = buildFilename(item, platformExt);
+async function downloadFile(item, platformExt, meta, setBusy) {
+  const filename = buildFilename(item, platformExt, meta);
   setBusy(true);
   try {
     let response = null;
@@ -263,7 +265,7 @@ async function downloadFile(item, platformExt, setBusy) {
 }
 
 // Lagu playlist: ambil dulu file audionya bila yang tersimpan hanya link halaman
-async function downloadTrack(track, platformExt, setBusy) {
+async function downloadTrack(track, platformExt, meta, setBusy) {
   setBusy(true);
   let item;
   try {
@@ -273,7 +275,7 @@ async function downloadTrack(track, platformExt, setBusy) {
     toast(t("err.dlfail"), true);
     return;
   }
-  await downloadFile(item, platformExt, setBusy);
+  await downloadFile(item, platformExt, meta, setBusy);
 }
 
 /* ================= Kartu hasil ================= */
@@ -396,7 +398,7 @@ function renderCard(data, cached) {
       const q = el("span", "dl-q", badge);
       row.append(el("span", "", t("dl.n", { n: i + 1 })), q);
       row.addEventListener("click", () =>
-        downloadFile(item, data.defaultExt, (busy) => {
+        downloadFile(item, data.defaultExt, { title: data.title, source: data.platformLabel }, (busy) => {
           row.disabled = busy;
           q.textContent = busy ? t("btn.processing") : badge;
         }));
@@ -410,7 +412,9 @@ function renderCard(data, cached) {
     const head = el("div", "group-h", t("res.photos", { n: images.length }));
     const grid = el("div", "photos");
     const jobs = [];
-    images.forEach((item) => {
+    images.forEach((item, i) => {
+      // lebih dari satu foto: beri nomor supaya namanya tidak kembar
+      const meta = () => ({ title: data.title, source: data.platformLabel, index: images.length > 1 ? i + 1 : 0 });
       const cell = el("div", "photo");
       const img = el("img");
       img.src = item.url; img.alt = ""; img.loading = "lazy"; img.referrerPolicy = "no-referrer";
@@ -419,8 +423,8 @@ function renderCard(data, cached) {
       btn.setAttribute("aria-label", t("btn.download"));
       btn.innerHTML = svg("download", 16);
       const setBusy = (busy) => { btn.disabled = busy; };
-      btn.addEventListener("click", () => downloadFile(item, data.defaultExt, setBusy));
-      jobs.push([item, setBusy]);
+      btn.addEventListener("click", () => downloadFile(item, data.defaultExt, meta(), setBusy));
+      jobs.push([item, meta, setBusy]);
       cell.append(img, btn);
       grid.append(cell);
     });
@@ -429,8 +433,8 @@ function renderCard(data, cached) {
       all.type = "button";
       all.addEventListener("click", async () => {
         all.disabled = true;
-        for (const [item, setBusy] of jobs) {
-          await downloadFile(item, data.defaultExt, setBusy);
+        for (const [item, meta, setBusy] of jobs) {
+          await downloadFile(item, data.defaultExt, meta(), setBusy);
           await new Promise((r) => setTimeout(r, 400));
         }
         all.disabled = false;
@@ -477,8 +481,9 @@ function renderPlaylist(data, cached) {
     const b = el("button", "btn small track-dl", t("dl.one"));
     b.type = "button";
     const setBusy = (busy) => { b.disabled = busy; b.textContent = busy ? t("btn.processing") : t("dl.one"); };
-    b.addEventListener("click", () => downloadTrack(tr, data.defaultExt, setBusy));
-    jobs.push([tr, setBusy]);
+    const meta = { title: tr.title, source: data.platformLabel };
+    b.addEventListener("click", () => downloadTrack(tr, data.defaultExt, meta, setBusy));
+    jobs.push([tr, meta, setBusy]);
     li.append(text, b);
     list.append(li);
   });
@@ -486,8 +491,8 @@ function renderPlaylist(data, cached) {
 
   all.addEventListener("click", async () => {
     all.disabled = true;
-    for (const [tr, setBusy] of jobs) {
-      await downloadTrack(tr, data.defaultExt, setBusy);
+    for (const [tr, meta, setBusy] of jobs) {
+      await downloadTrack(tr, data.defaultExt, meta, setBusy);
       await new Promise((r) => setTimeout(r, 500));
     }
     all.disabled = false;
