@@ -42,7 +42,7 @@ A fast, clean media downloader for 20 platforms. Video, music, photos and files,
 
 | | Platforms |
 |:---|:---|
-| 🎬 **Video & social** | TikTok · Instagram · Facebook · YouTube · X / Twitter · Bilibili · Dailymotion · Douyin · SnackVideo · Videy · XNXX |
+| 🎬 **Video & social** | TikTok · Instagram · Facebook · YouTube · X / Twitter · Bilibili · Dailymotion · Douyin · SnackVideo |
 | 🎵 **Music & audio** | Spotify · Apple Music · SoundCloud |
 | 🖼️ **Photos** | Pinterest |
 | 📦 **Files** | GitHub · MediaFire · Terabox · Scribd · MCPEDL |
