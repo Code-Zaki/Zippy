@@ -52,9 +52,7 @@ const DICT = {
     "pf.snackvideo": "Unduh video SnackVideo tanpa watermark melalui tautan konten.",
     "pf.soundcloud": "Unduh musik dan audio dari SoundCloud dalam format yang tersedia.",
     "pf.terabox": "Unduh berbagai file yang tersimpan dan dibagikan melalui TeraBox.",
-    "pf.videy": "Unduh video dari Videy melalui tautan video.",
     "pf.x": "Unduh video dan GIF dari postingan X (Twitter) melalui tautan postingan.",
-    "pf.xnxx": "Unduh video dari XNXX (konten dewasa).",
   },
   en: {
     "app.sub": "Save anything, from anywhere.",
@@ -109,9 +107,7 @@ const DICT = {
     "pf.snackvideo": "Download SnackVideo videos without watermark from a content link.",
     "pf.soundcloud": "Download SoundCloud music and audio in the formats available.",
     "pf.terabox": "Download files stored and shared through TeraBox.",
-    "pf.videy": "Download Videy videos from a video link.",
     "pf.x": "Download videos and GIFs from X (Twitter) posts using a post link.",
-    "pf.xnxx": "Download videos from XNXX (adult content).",
   },
 };
 
