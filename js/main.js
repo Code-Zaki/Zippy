@@ -6,6 +6,7 @@ import { PLATFORMS } from "./platforms.js";
 import { PLATFORM_SVG } from "./platform-icons.js";
 import { fetchMedia, resolveTrack, describeOption, extFromUrl, isValidUrl } from "./api.js";
 import { makeFilename } from "./filename.js";
+import { initApk } from "./apk.js";
 import { initBg, setBg, refreshBgTheme, PRESETS } from "./bg.js";
 
 const $ = (id) => document.getElementById(id);
@@ -113,7 +114,18 @@ function normalizeInput(raw) {
   return s;
 }
 
+let pasteTimer;
+
+// tanda centang singkat setelah link berhasil diambil dari clipboard
+function flashPasted() {
+  els.pasteBtn.innerHTML = svg("check", 22);
+  els.pasteBtn.classList.add("ok");
+  pasteTimer = setTimeout(updatePasteBtn, 900);
+}
+
 function updatePasteBtn() {
+  clearTimeout(pasteTimer);
+  els.pasteBtn.classList.remove("ok");
   const has = currentValue().trim().length > 0;
   els.pasteBtn.innerHTML = svg(has ? "close" : "paste", 22);
   const label = t(has ? "input.clear" : "input.paste");
@@ -153,6 +165,7 @@ async function pasteOrClear() {
   try {
     const text = (await navigator.clipboard.readText()).trim();
     setInput(isBatch() ? text : normalizeInput(text));
+    if (text) flashPasted();
     (isBatch() ? els.batch : els.input).focus();
   } catch {
     toast(t("toast.noClipboard"), true);
@@ -172,6 +185,8 @@ let slowTimer;
 function setBusy(on, text) {
   busy = on;
   els.goBtn.disabled = on;
+  els.goBtn.classList.toggle("loading", on);
+  els.goBtn.setAttribute("aria-busy", String(on));
   els.input.disabled = on;
   els.batch.disabled = on;
   els.pasteBtn.disabled = on;
@@ -583,6 +598,10 @@ function setActiveChip(chip) {
 }
 
 /* ================= Riwayat ================= */
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+// id yang sudah pernah tampil; hanya item baru yang diberi animasi masuk
+const seenHistory = new Set(historyStore.list().map((h) => h.id));
+
 function renderHistory() {
   const list = $("historyList");
   const items = historyStore.list();
@@ -595,6 +614,10 @@ function renderHistory() {
   const fmt = new Intl.DateTimeFormat(getLang() === "en" ? "en-GB" : "id-ID", { dateStyle: "medium", timeStyle: "short" });
   items.forEach((h) => {
     const item = el("div", "h-item");
+    if (!seenHistory.has(h.id) && !$("page-history").classList.contains("hidden")) {
+      item.classList.add("enter");
+      seenHistory.add(h.id);
+    }
     const open = el("button", "h-open");
     open.type = "button";
     const thumb = el("div", "h-thumb");
@@ -619,7 +642,12 @@ function renderHistory() {
     del.setAttribute("aria-label", t("history.delete"));
     del.title = t("history.delete");
     del.innerHTML = svg("trash", 20);
-    del.addEventListener("click", () => { historyStore.remove(h.id); renderHistory(); });
+    del.addEventListener("click", () => {
+      historyStore.remove(h.id);
+      if (reduceMotion.matches) { renderHistory(); return; }
+      item.classList.add("leaving");
+      setTimeout(renderHistory, 180);
+    });
     item.append(open, del);
     list.append(item);
   });
@@ -636,6 +664,7 @@ function renderSettings() {
   $("bgState").textContent = S.bgOn ? t("bg." + S.bgPreset) : t("bg.off");
   $("authorText").textContent = t("about.author", { name: CONFIG.author });
   $("versionText").textContent = CONFIG.version;
+  $("apkInfo").textContent = t("apk.info", { version: CONFIG.apk.version, min: CONFIG.apk.minAndroid });
 }
 
 function bindSettings() {
@@ -693,6 +722,7 @@ function init() {
   initBg($("bg"));
   applyBg();
   buildChips();
+  initApk();
   buildBgGrid();
   bindSettings();
 
